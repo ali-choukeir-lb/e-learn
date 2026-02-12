@@ -1,0 +1,63 @@
+<?php
+if (session_status() === PHP_SESSION_NONE) session_start();
+if (!isset($pageTitle)) { $pageTitle = "E-learn"; }
+
+$path = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH) ?? "";
+
+$isLoggedIn = !empty($_SESSION["user"]);
+$isAdmin = $isLoggedIn && (($_SESSION["user"]["role"] ?? "") === "admin");
+
+/* Links */
+$adminLink = $isAdmin ? "/e-learn/admin/index.php" : "/e-learn/admin/login.php";
+
+/* Helpers */
+function active_if(bool $cond): string {
+  return $cond ? "active" : "";
+}
+
+/* Page detection */
+$isAdminArea  = (strpos($path, "/e-learn/admin/") === 0);
+$isHome       = ($path === "/e-learn/" || $path === "/e-learn/index.php");
+$isCourses    = (strpos($path, "/e-learn/courses.php") === 0) || (strpos($path, "/e-learn/course.php") === 0);
+$isDashboard  = (strpos($path, "/e-learn/dashboard.php") === 0);
+$isProfile    = (strpos($path, "/e-learn/profile.php") === 0);
+$isLogin      = (strpos($path, "/e-learn/login.php") === 0);
+?>
+<!doctype html>
+<html lang="en" class="<?= $isHome ? "page-home" : "" ?>">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><?= htmlspecialchars($pageTitle) ?></title>
+  <link rel="stylesheet" href="/e-learn/assets/css/style.css?v=7">
+  <link rel="stylesheet" href="/e-learn/assets/css/home-bg.css?v=2">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="logo" href="/e-learn/">E-learn</a>
+
+    <nav class="nav">
+      <a class="<?= active_if($isHome) ?>" href="/e-learn/">Home</a>
+      <a class="<?= active_if($isCourses) ?>" href="/e-learn/courses.php">Courses</a>
+
+      <!-- ONLY ONE Admin link -->
+      <a class="<?= active_if($isAdminArea) ?>" href="<?= $adminLink ?>">Admin</a>
+
+      <?php if ($isLoggedIn): ?>
+        <?php if ($isAdmin): ?>
+          <a href="/e-learn/logout.php">Logout</a>
+        <?php else: ?>
+          <a class="<?= active_if($isDashboard) ?>" href="/e-learn/dashboard.php">Dashboard</a>
+          <a class="<?= active_if($isProfile) ?>" href="/e-learn/profile.php">Profile</a>
+          <a href="/e-learn/logout.php">Logout</a>
+        <?php endif; ?>
+      <?php else: ?>
+        <a class="<?= active_if($isLogin) ?>" href="/e-learn/login.php">Login</a>
+      <?php endif; ?>
+    </nav>
+  </div>
+</header>
+
+<main>
