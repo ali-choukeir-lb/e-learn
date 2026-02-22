@@ -2,6 +2,7 @@
 require __DIR__ . "/includes/security.php";
 require __DIR__ . "/includes/db.php";
 require __DIR__ . "/includes/enrollments.php";
+require __DIR__ . "/includes/course_materials.php";
 
 $id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
 $status = trim($_GET["status"] ?? "");
@@ -79,12 +80,21 @@ $isLoggedIn = !empty($_SESSION["user"]);
 $isAdmin = $isLoggedIn && (($_SESSION["user"]["role"] ?? "") === "admin");
 $isStudent = $isLoggedIn && !$isAdmin;
 $enrolled = false;
+$materials = [];
 
 if ($isStudent && $course) {
   try {
     $enrolled = is_user_enrolled($pdo, (int)$_SESSION["user"]["id"], (int)$course["id"]);
   } catch (PDOException $e) {
     error_log("Enrollment check failed: " . $e->getMessage());
+  }
+}
+
+if ($course) {
+  try {
+    $materials = get_course_materials($pdo, (int)$course["id"]);
+  } catch (Throwable $e) {
+    error_log("Load course materials failed: " . $e->getMessage());
   }
 }
 
@@ -135,6 +145,31 @@ include __DIR__ . "/includes/header.php";
           <p style="color:var(--text); line-height:1.8; margin:0;">
             <?= nl2br(htmlspecialchars($course["details"] ?? "")) ?>
           </p>
+        </div>
+
+        <div class="card" style="margin-top:14px; background: rgba(255,255,255,.03);">
+          <h3 style="margin-top:0;">Course PDFs</h3>
+          <?php if (!$materials): ?>
+            <p style="color:var(--muted); margin:0;">No PDF materials uploaded yet.</p>
+          <?php else: ?>
+            <div class="mini-list">
+              <?php foreach ($materials as $m): ?>
+                <div class="mini">
+                  <div>
+                    <b><?= htmlspecialchars((string)$m["title"]) ?></b><br>
+                    <span style="color:var(--muted); font-size:13px;"><?= htmlspecialchars((string)$m["file_name"]) ?></span>
+                  </div>
+                  <?php if ($isAdmin || $enrolled): ?>
+                    <a class="btn" href="/e-learn/course_material.php?id=<?= (int)$m["id"] ?>" target="_blank" rel="noopener">Open PDF</a>
+                  <?php elseif ($isLoggedIn): ?>
+                    <span class="badge">Enroll to unlock</span>
+                  <?php else: ?>
+                    <a class="btn" href="/e-learn/login.php?next=<?= urlencode('/e-learn/course.php?id=' . (int)$course['id']) ?>">Login</a>
+                  <?php endif; ?>
+                </div>
+              <?php endforeach; ?>
+            </div>
+          <?php endif; ?>
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">

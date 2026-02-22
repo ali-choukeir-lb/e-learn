@@ -4,6 +4,7 @@ require_admin();
 require __DIR__ . "/../db.php";
 
 $success = "";
+$error = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
   csrf_check();
@@ -12,13 +13,20 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   if ($action === "delete_user") {
     $id = (int)($_POST["id"] ?? 0);
 
-    // prevent deleting yourself
-    if ($id === (int)$_SESSION["user"]["id"]) {
-      $success = "You cannot delete your own account from admin.";
+    $check = $pdo->prepare("SELECT id, role FROM users WHERE id = ? LIMIT 1");
+    $check->execute([$id]);
+    $target = $check->fetch(PDO::FETCH_ASSOC);
+
+    if (!$target) {
+      $error = "User not found.";
+    } elseif (($target["role"] ?? "") === "admin") {
+      $error = "Admin accounts cannot be managed from this panel.";
+    } elseif ($id === (int)$_SESSION["user"]["id"]) {
+      $error = "You cannot delete your own account from here.";
     } else {
-      $stmt = $pdo->prepare("DELETE FROM users WHERE id = ?");
+      $stmt = $pdo->prepare("DELETE FROM users WHERE id = ? AND role <> 'admin'");
       $stmt->execute([$id]);
-      $success = "User deleted.";
+      $success = $stmt->rowCount() > 0 ? "User deleted." : "No user was deleted.";
     }
   }
 }
@@ -26,7 +34,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 $pageTitle = "E-learn | Admin - Users";
 include __DIR__ . "/../header.php";
 
-$users = $pdo->query("SELECT id, full_name, email, role, created_at FROM users ORDER BY id DESC")->fetchAll();
+$users = $pdo->query("
+  SELECT id, full_name, email, created_at
+  FROM users
+  WHERE role <> 'admin'
+  ORDER BY id DESC
+")->fetchAll();
 ?>
 
 <section class="section">
@@ -38,13 +51,17 @@ $users = $pdo->query("SELECT id, full_name, email, role, created_at FROM users O
       <?php if ($success): ?>
         <div class="alert success" style="margin-top:12px;"><?= htmlspecialchars($success) ?></div>
       <?php endif; ?>
+      <?php if ($error): ?>
+        <div class="alert error" style="margin-top:12px;"><?= htmlspecialchars($error) ?></div>
+      <?php endif; ?>
 
       <div class="card" style="margin-top:14px;">
+        <p style="color:var(--muted); margin-top:0;">Admin accounts are excluded from this list.</p>
         <div class="table-wrap">
           <table class="table">
             <thead>
               <tr>
-                <th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th>
+                <th>ID</th><th>Name</th><th>Email</th><th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -53,7 +70,6 @@ $users = $pdo->query("SELECT id, full_name, email, role, created_at FROM users O
                   <td><?= (int)$u["id"] ?></td>
                   <td><?= htmlspecialchars($u["full_name"]) ?></td>
                   <td><?= htmlspecialchars($u["email"]) ?></td>
-                  <td><span class="badge"><?= htmlspecialchars($u["role"]) ?></span></td>
                   <td style="display:flex; gap:8px; flex-wrap:wrap;">
                     <a class="btn" href="/e-learn/admin/user_edit.php?id=<?= (int)$u["id"] ?>">Edit</a>
 
@@ -68,6 +84,9 @@ $users = $pdo->query("SELECT id, full_name, email, role, created_at FROM users O
                   </td>
                 </tr>
               <?php endforeach; ?>
+              <?php if (!$users): ?>
+                <tr><td colspan="4" style="color:var(--muted);">No non-admin users found.</td></tr>
+              <?php endif; ?>
             </tbody>
           </table>
         </div>

@@ -4,9 +4,9 @@ require __DIR__ . "/includes/db.php";
 
 $error = "";
 $rateScope = "user_login";
-$rateWait = login_rate_limit_check($rateScope, 5, 900);
-$defaultAdminEmail = getenv("DEFAULT_ADMIN_EMAIL") ?: "admin@elearn.local";
-$defaultAdminHash = getenv("DEFAULT_ADMIN_PASSWORD_HASH") ?: '$2y$10$ZKuUiqOUvi/EvmEGqwCAZO/irmhJjuQR/TBdy6pRFQYO4ww2TYk3m';
+$rateWait = login_rate_limit_check($rateScope, 5, 200);
+$defaultAdminEmail = getenv("DEFAULT_ADMIN_EMAIL") ?: "admin@elearn.com";
+$defaultAdminHash = getenv("DEFAULT_ADMIN_PASSWORD_HASH") ?: '$2y$10$VTSr9cPSKjxYtDDtzCUVieKuMR6keSsYiO6MSCr70HKBbDUllI89e';
 $nextRaw = $_GET["next"] ?? $_POST["next"] ?? "";
 $next = "";
 if (is_string($nextRaw) && str_starts_with($nextRaw, "/e-learn/") && !str_contains($nextRaw, "\n") && !str_contains($nextRaw, "\r")) {
@@ -40,8 +40,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         "role" => "admin",
       ];
     } elseif (!$user || !password_verify($password, $user["password_hash"])) {
-      login_rate_limit_record_failure($rateScope, 900);
-      usleep(300000);
+      login_rate_limit_record_failure($rateScope, 200);
+      usleep(30000);
       $error = "Invalid email or password.";
     }
 

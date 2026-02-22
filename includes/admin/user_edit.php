@@ -9,7 +9,7 @@ if ($id <= 0) {
   exit;
 }
 
-$stmt = $pdo->prepare("SELECT id, full_name, email, role, bio, created_at FROM users WHERE id = ?");
+$stmt = $pdo->prepare("SELECT id, full_name, email, role, bio, created_at FROM users WHERE id = ? AND role <> 'admin'");
 $stmt->execute([$id]);
 $user = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$user) {
@@ -25,29 +25,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
   $fullName = trim($_POST["full_name"] ?? "");
   $email = trim($_POST["email"] ?? "");
-  $role = trim($_POST["role"] ?? "student");
   $bio = trim($_POST["bio"] ?? "");
-  $allowedRoles = ["student", "admin"];
 
   if ($fullName === "") $errors[] = "Full name is required.";
   if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = "Valid email is required.";
-  if (!in_array($role, $allowedRoles, true)) $errors[] = "Invalid role selected.";
-
-  if ($id === (int)$_SESSION["user"]["id"] && $role !== "admin") {
-    $errors[] = "You cannot remove your own admin role.";
-  }
 
   if (!$errors) {
     try {
-      $upd = $pdo->prepare("UPDATE users SET full_name = ?, email = ?, role = ?, bio = ? WHERE id = ?");
-      $upd->execute([$fullName, $email, $role, $bio, $id]);
+      $upd = $pdo->prepare("UPDATE users SET full_name = ?, email = ?, bio = ? WHERE id = ? AND role <> 'admin'");
+      $upd->execute([$fullName, $email, $bio, $id]);
       $success = "User updated successfully.";
-
-      if ($id === (int)$_SESSION["user"]["id"]) {
-        $_SESSION["user"]["full_name"] = $fullName;
-        $_SESSION["user"]["email"] = $email;
-        $_SESSION["user"]["role"] = $role;
-      }
     } catch (PDOException $e) {
       if (($e->errorInfo[0] ?? "") === "23000") {
         $errors[] = "Email is already in use by another account.";
@@ -96,14 +83,6 @@ include __DIR__ . "/../header.php";
         <label>
           <span class="badge">Email</span>
           <input class="input" type="email" name="email" value="<?= htmlspecialchars($user["email"]) ?>" required>
-        </label>
-
-        <label>
-          <span class="badge">Role</span>
-          <select class="input" name="role" required>
-            <option value="student" <?= ($user["role"] === "student") ? "selected" : "" ?>>student</option>
-            <option value="admin" <?= ($user["role"] === "admin") ? "selected" : "" ?>>admin</option>
-          </select>
         </label>
 
         <label style="grid-column:1/-1;">

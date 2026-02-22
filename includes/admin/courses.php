@@ -103,6 +103,9 @@ $courses = $pdo->query("SELECT id, title, level, duration, created_at FROM cours
 
       <div class="card" style="margin-top:14px;">
         <h3 style="margin-top:0;">All courses</h3>
+        <p style="color:var(--muted); margin-top:0;">
+          Use <b>Add PDFs</b> to upload course files directly from your computer.
+        </p>
 
         <div class="table-wrap">
           <table class="table">
@@ -120,6 +123,7 @@ $courses = $pdo->query("SELECT id, title, level, duration, created_at FROM cours
                   <td><?= htmlspecialchars($c["duration"]) ?></td>
                   <td style="display:flex; gap:8px; flex-wrap:wrap;">
                     <a class="btn" href="/e-learn/admin/course_edit.php?id=<?= (int)$c["id"] ?>">Edit</a>
+                    <a class="btn primary" href="/e-learn/admin/course_edit.php?id=<?= (int)$c["id"] ?>#pdfs">Add PDFs</a>
 
                     <form method="post" style="margin:0;">
                       <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">

@@ -4,7 +4,7 @@ require_admin();
 require __DIR__ . "/../db.php";
 
 $pageTitle = "E-learn | Admin";
-$usersCount = (int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
+$usersCount = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role <> 'admin'")->fetchColumn();
 $coursesCount = (int)$pdo->query("SELECT COUNT(*) FROM courses")->fetchColumn();
 
 include __DIR__ . "/../header.php";
@@ -21,7 +21,7 @@ include __DIR__ . "/../header.php";
         <div class="card">
           <span class="badge">Users</span>
           <h3 style="margin:10px 0 0;"><?= $usersCount ?></h3>
-          <p style="color:var(--muted);">Total registered users</p>
+          <p style="color:var(--muted);">Total non-admin users</p>
           <a class="btn" href="/e-learn/admin/users.php">Manage users</a>
         </div>
 
