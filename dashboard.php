@@ -1,7 +1,9 @@
 <?php
-session_start();
+require __DIR__ . "/includes/security.php";
+require __DIR__ . "/includes/db.php";
+require __DIR__ . "/includes/enrollments.php";
 
-if (!empty($_SESSION["user"]) && ($_SESSION["user"]["role"] ?? "") === "admin") {
+if (!empty($_SESSION["user"]) && (($_SESSION["user"]["role"] ?? "") === "admin")) {
   header("Location: /e-learn/admin/index.php");
   exit;
 }
@@ -11,30 +13,77 @@ if (empty($_SESSION["user"])) {
   exit;
 }
 
-require __DIR__ . "/includes/db.php";
+$userId = (int)$_SESSION["user"]["id"];
+$status = trim($_GET["status"] ?? "");
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  csrf_check();
+
+  $action = $_POST["action"] ?? "";
+  $courseId = (int)($_POST["course_id"] ?? 0);
+
+  if ($action === "unenroll" && $courseId > 0) {
+    try {
+      $removed = unenroll_user_from_course($pdo, $userId, $courseId);
+      $flag = $removed ? "unenrolled" : "not_enrolled";
+    } catch (PDOException $e) {
+      error_log("Dashboard unenroll failed: " . $e->getMessage());
+      $flag = "action_failed";
+    }
+
+    header("Location: /e-learn/dashboard.php?status=" . $flag);
+    exit;
+  }
+}
 
 $pageTitle = "E-learn | Dashboard";
+$statusMessages = [
+  "unenrolled" => "Course removed from your enrollments.",
+  "not_enrolled" => "That course was not in your enrollments.",
+  "action_failed" => "Could not update enrollment. Please try again.",
+];
 
-/* Live data from DB */
 $coursesCount = (int)$pdo->query("SELECT COUNT(*) FROM courses")->fetchColumn();
+$enrolledCount = 0;
+$enrolledCourses = [];
+$recommendedCourses = [];
 
-$stmt = $pdo->query("SELECT id, title, level FROM courses ORDER BY id DESC LIMIT 3");
-$recentCourses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+try {
+  ensure_enrollments_table($pdo);
+  $enrolledCount = count_user_enrollments($pdo, $userId);
+  $enrolledCourses = get_user_enrolled_courses($pdo, $userId, 5);
+
+  $stmt = $pdo->prepare("
+    SELECT c.id, c.title, c.level
+    FROM courses c
+    LEFT JOIN enrollments e ON e.course_id = c.id AND e.user_id = ?
+    WHERE e.id IS NULL
+    ORDER BY c.id DESC
+    LIMIT 4
+  ");
+  $stmt->execute([$userId]);
+  $recommendedCourses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {
+  error_log("Dashboard enrollment data failed: " . $e->getMessage());
+  $stmt = $pdo->query("SELECT id, title, level FROM courses ORDER BY id DESC LIMIT 4");
+  $recommendedCourses = $stmt->fetchAll(PDO::FETCH_ASSOC);
+}
 
 include __DIR__ . "/includes/header.php";
 ?>
 
 <section class="section">
-  <div class="container">
-
+ 
+<div class="container">
     <div class="dash-hero">
       <div>
         <span class="badge">Dashboard</span>
-        <h1 class="dash-title">Welcome back, <?= htmlspecialchars($_SESSION["user"]["full_name"]) ?> 👋</h1>
-        <p class="dash-subtitle">Continue learning and manage your courses from one place.</p>
+        <h1 class="dash-title">Welcome back, <?= htmlspecialchars($_SESSION["user"]["full_name"]) ?></h1>
+        <p class="dash-subtitle">Track your enrollments and keep exploring new courses.</p>
 
         <div class="dash-actions">
           <a class="btn primary" href="/e-learn/courses.php">Browse Courses</a>
+          <a class="btn" href="/e-learn/courses.php?mine=1">My Enrollments</a>
           <a class="btn" href="/e-learn/profile.php">My Profile</a>
         </div>
       </div>
@@ -45,68 +94,75 @@ include __DIR__ . "/includes/header.php";
           <span>Courses available</span>
         </div>
         <div class="stat-card">
-          <b>0</b>
-          <span>Enrolled</span>
+          <b><?= $enrolledCount ?></b>
+          <span>Enrolled courses</span>
         </div>
         <div class="stat-card">
-          <b>0%</b>
-          <span>Progress</span>
+          <b><?= count($recommendedCourses) ?></b>
+          <span>New courses to discover</span>
         </div>
       </div>
     </div>
 
+    <?php if (isset($statusMessages[$status])): ?>
+      <div class="alert <?= $status === "action_failed" ? "error" : "success" ?>" style="margin-top:14px;">
+        <?= htmlspecialchars($statusMessages[$status]) ?>
+      </div>
+    <?php endif; ?>
+
     <div class="dash-grid">
       <div class="card">
-        <h2 style="margin-top:0;">Quick actions</h2>
-        <div class="quick-grid">
-          <a class="quick" href="/e-learn/courses.php">
-            <div class="quick-icon">📚</div>
-            <div>
-              <b>Explore courses</b>
-              <p>Find your next topic</p>
+        <h2 style="margin-top:0;">My courses</h2>
+        <div class="mini-list">
+          <?php if (!$enrolledCourses): ?>
+            <div class="mini">
+              <b>You are not enrolled yet</b>
+              <div style="margin-top:10px;">
+                <a class="btn" href="/e-learn/courses.php">Start now</a>
+              </div>
             </div>
-          </a>
-
-          <a class="quick" href="/e-learn/profile.php">
-            <div class="quick-icon">👤</div>
-            <div>
-              <b>Profile</b>
-              <p>Update your details</p>
-            </div>
-          </a>
-
-          <a class="quick" href="/e-learn/logout.php">
-            <div class="quick-icon">🚪</div>
-            <div>
-              <b>Logout</b>
-              <p>Sign out safely</p>
-            </div>
-          </a>
+          <?php else: ?>
+            <?php foreach ($enrolledCourses as $course): ?>
+              <div class="mini" style="align-items:flex-start; gap:10px;">
+                <div style="flex:1;">
+                  <a href="/e-learn/course.php?id=<?= (int)$course["id"] ?>"><b><?= htmlspecialchars((string)$course["title"]) ?></b></a>
+                  <div style="margin-top:6px;">
+                    <span class="badge"><?= htmlspecialchars((string)$course["level"]) ?></span>
+                    <span class="badge"><?= htmlspecialchars((string)$course["category"]) ?></span>
+                  </div>
+                </div>
+                <form method="post" style="margin:0;">
+                  <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+                  <input type="hidden" name="action" value="unenroll">
+                  <input type="hidden" name="course_id" value="<?= (int)$course["id"] ?>">
+                  <button class="btn" type="submit" style="cursor:pointer;">Unenroll</button>
+                </form>
+              </div>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </div>
       </div>
 
       <div class="card">
-        <h2 style="margin-top:0;">Recent courses</h2>
-       
-
+        <h2 style="margin-top:0;">Keep browsing</h2>
         <div class="mini-list">
-          <?php if (!$recentCourses): ?>
+          <?php if (!$recommendedCourses): ?>
             <div class="mini">
-              <b>No courses yet</b>
-              <span class="badge">Add from Admin</span>
+              <b>No additional courses right now</b>
+              <span class="badge">Check later</span>
             </div>
           <?php else: ?>
-            <?php foreach ($recentCourses as $c): ?>
+            <?php foreach ($recommendedCourses as $c): ?>
               <a class="mini" href="/e-learn/course.php?id=<?= (int)$c["id"] ?>">
-                <b><?= htmlspecialchars($c["title"]) ?></b>
-                <span class="badge"><?= htmlspecialchars($c["level"]) ?></span>
+                <b><?= htmlspecialchars((string)$c["title"]) ?></b>
+                <span class="badge"><?= htmlspecialchars((string)$c["level"]) ?></span>
               </a>
             <?php endforeach; ?>
           <?php endif; ?>
         </div>
 
         <div style="margin-top:12px;">
-          <a class="btn" href="/e-learn/courses.php">See all courses</a>
+          <a class="btn primary" href="/e-learn/courses.php">Explore all courses</a>
         </div>
       </div>
     </div>

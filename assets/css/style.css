@@ -86,7 +86,32 @@ a{ color:inherit; text-decoration:none; }
   transition: transform .15s ease, background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
 }
 
+.nav .nav-link-btn{
+  position:relative;
+  padding:10px 14px;
+  border-radius:14px;
+  color: var(--muted);
+  border: 1px solid transparent;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  transition: transform .15s ease, background .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+
 .nav a::after{
+  content:"";
+  position:absolute;
+  left:14px; right:14px; bottom:7px;
+  height:2px;
+  background: linear-gradient(90deg, var(--neon), var(--neon2));
+  transform: scaleX(0);
+  transform-origin:left;
+  transition: transform .18s ease;
+  opacity:.9;
+  border-radius:999px;
+}
+
+.nav .nav-link-btn::after{
   content:"";
   position:absolute;
   left:14px; right:14px; bottom:7px;
@@ -107,6 +132,16 @@ a{ color:inherit; text-decoration:none; }
   box-shadow: 0 10px 24px rgba(0,0,0,.25);
 }
 .nav a:hover::after{ transform: scaleX(1); }
+
+.nav .nav-link-btn:hover{
+  color: var(--text);
+  background: var(--glass2);
+  border-color: rgba(255,255,255,.10);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(0,0,0,.25);
+}
+
+.nav .nav-link-btn:hover::after{ transform: scaleX(1); }
 
 .nav a.active{
   color: var(--text);

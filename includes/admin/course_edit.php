@@ -1,7 +1,7 @@
 <?php
-require __DIR__ . "/../includes/security.php";
+require __DIR__ . "/../security.php";
 require_admin();
-require __DIR__ . "/../includes/db.php";
+require __DIR__ . "/../db.php";
 
 $id = (int)($_GET["id"] ?? 0);
 
@@ -40,7 +40,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 $pageTitle = "E-learn | Admin - Edit Course";
-include __DIR__ . "/../includes/header.php";
+include __DIR__ . "/../header.php";
 ?>
 
 <section class="section">
@@ -109,4 +109,4 @@ include __DIR__ . "/../includes/header.php";
   </div>
 </section>
 
-<?php include __DIR__ . "/../includes/footer.php"; ?>
+<?php include __DIR__ . "/../footer.php"; ?>

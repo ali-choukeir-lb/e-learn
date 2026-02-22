@@ -1,12 +1,15 @@
 <?php
+require __DIR__ . "/includes/security.php";
+require __DIR__ . "/includes/db.php";
+
 $pageTitle = "E-learn | Register";
 include __DIR__ . "/includes/header.php";
-require __DIR__ . "/includes/db.php";
 
 $errors = [];
 $success = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  csrf_check();
   $full_name = trim($_POST["full_name"] ?? "");
   $email = trim($_POST["email"] ?? "");
   $password = $_POST["password"] ?? "";
@@ -23,10 +26,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       $stmt->execute([$full_name, $email, $hash]);
       $success = "Account created! You can now log in.";
     } catch (PDOException $e) {
-      if (str_contains($e->getMessage(), "Duplicate")) {
+      if (($e->errorInfo[0] ?? "") === "23000") {
         $errors[] = "This email is already registered.";
       } else {
-        $errors[] = "Error: " . $e->getMessage();
+        error_log("Registration failed: " . $e->getMessage());
+        $errors[] = "Registration failed. Please try again.";
       }
     }
   }
@@ -52,6 +56,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       <?php endif; ?>
 
       <form method="post" style="margin-top:14px;">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
         <div style="display:grid; gap:10px;">
           <label>
             <span class="badge">Full name</span><br>

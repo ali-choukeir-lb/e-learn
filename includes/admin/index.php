@@ -1,13 +1,13 @@
 <?php
-require __DIR__ . "/../includes/security.php";
+require __DIR__ . "/../security.php";
 require_admin();
-require __DIR__ . "/../includes/db.php";
+require __DIR__ . "/../db.php";
 
 $pageTitle = "E-learn | Admin";
 $usersCount = (int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
 $coursesCount = (int)$pdo->query("SELECT COUNT(*) FROM courses")->fetchColumn();
 
-include __DIR__ . "/../includes/header.php";
+include __DIR__ . "/../header.php";
 ?>
 
 <section class="section">
@@ -35,12 +35,14 @@ include __DIR__ . "/../includes/header.php";
         <div class="card">
           <span class="badge">Quick</span>
           <h3 style="margin:10px 0 0;">More</h3>
-            <a class="btn" href="/e-learn/logout.php">Logout</a>
-          </div>
+          <form method="post" action="/e-learn/logout.php" style="margin-top:12px;">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+            <button class="btn" type="submit" style="cursor:pointer;">Logout</button>
+          </form>
         </div>
       </div>
     </div>
   </div>
 </section>
 
-<?php include __DIR__ . "/../includes/footer.php"; ?>
+<?php include __DIR__ . "/../footer.php"; ?>

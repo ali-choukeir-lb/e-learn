@@ -1,14 +1,11 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
+require_once __DIR__ . "/security.php";
 if (!isset($pageTitle)) { $pageTitle = "E-learn"; }
 
 $path = parse_url($_SERVER["REQUEST_URI"], PHP_URL_PATH) ?? "";
 
 $isLoggedIn = !empty($_SESSION["user"]);
 $isAdmin = $isLoggedIn && (($_SESSION["user"]["role"] ?? "") === "admin");
-
-/* Links */
-$adminLink = $isAdmin ? "/e-learn/admin/index.php" : "/e-learn/admin/login.php";
 
 /* Helpers */
 function active_if(bool $cond): string {
@@ -42,16 +39,20 @@ $isLogin      = (strpos($path, "/e-learn/login.php") === 0);
       <a class="<?= active_if($isHome) ?>" href="/e-learn/">Home</a>
       <a class="<?= active_if($isCourses) ?>" href="/e-learn/courses.php">Courses</a>
 
-      <!-- ONLY ONE Admin link -->
-      <a class="<?= active_if($isAdminArea) ?>" href="<?= $adminLink ?>">Admin</a>
-
       <?php if ($isLoggedIn): ?>
         <?php if ($isAdmin): ?>
-          <a href="/e-learn/logout.php">Logout</a>
+          <a class="<?= active_if($isAdminArea) ?>" href="/e-learn/admin/index.php">Admin Panel</a>
+          <form method="post" action="/e-learn/logout.php" style="display:inline; margin:0;">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+            <button type="submit" class="nav-link-btn">Logout</button>
+          </form>
         <?php else: ?>
           <a class="<?= active_if($isDashboard) ?>" href="/e-learn/dashboard.php">Dashboard</a>
           <a class="<?= active_if($isProfile) ?>" href="/e-learn/profile.php">Profile</a>
-          <a href="/e-learn/logout.php">Logout</a>
+          <form method="post" action="/e-learn/logout.php" style="display:inline; margin:0;">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+            <button type="submit" class="nav-link-btn">Logout</button>
+          </form>
         <?php endif; ?>
       <?php else: ?>
         <a class="<?= active_if($isLogin) ?>" href="/e-learn/login.php">Login</a>

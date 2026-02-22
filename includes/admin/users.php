@@ -1,7 +1,7 @@
 <?php
-require __DIR__ . "/../includes/security.php";
+require __DIR__ . "/../security.php";
 require_admin();
-require __DIR__ . "/../includes/db.php";
+require __DIR__ . "/../db.php";
 
 $success = "";
 
@@ -24,7 +24,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 $pageTitle = "E-learn | Admin - Users";
-include __DIR__ . "/../includes/header.php";
+include __DIR__ . "/../header.php";
 
 $users = $pdo->query("SELECT id, full_name, email, role, created_at FROM users ORDER BY id DESC")->fetchAll();
 ?>
@@ -81,4 +81,4 @@ $users = $pdo->query("SELECT id, full_name, email, role, created_at FROM users O
   </div>
 </section>
 
-<?php include __DIR__ . "/../includes/footer.php"; ?>
+<?php include __DIR__ . "/../footer.php"; ?>

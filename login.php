@@ -1,29 +1,68 @@
 <?php
-session_start();
+require __DIR__ . "/includes/security.php";
 require __DIR__ . "/includes/db.php";
 
 $error = "";
+$rateScope = "user_login";
+$rateWait = login_rate_limit_check($rateScope, 5, 900);
+$defaultAdminEmail = getenv("DEFAULT_ADMIN_EMAIL") ?: "admin@elearn.local";
+$defaultAdminHash = getenv("DEFAULT_ADMIN_PASSWORD_HASH") ?: '$2y$10$ZKuUiqOUvi/EvmEGqwCAZO/irmhJjuQR/TBdy6pRFQYO4ww2TYk3m';
+$nextRaw = $_GET["next"] ?? $_POST["next"] ?? "";
+$next = "";
+if (is_string($nextRaw) && str_starts_with($nextRaw, "/e-learn/") && !str_contains($nextRaw, "\n") && !str_contains($nextRaw, "\r")) {
+  $next = $nextRaw;
+}
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-  $email = trim($_POST["email"] ?? "");
-  $password = $_POST["password"] ?? "";
+  csrf_check();
 
-  $stmt = $pdo->prepare("SELECT id, full_name, email, password_hash, role FROM users WHERE email = ?");
-  $stmt->execute([$email]);
-  $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-  if (!$user || !password_verify($password, $user["password_hash"])) {
-    $error = "Invalid email or password.";
+  if ($rateWait !== null) {
+    $error = "Too many login attempts. Try again in " . $rateWait . " seconds.";
   } else {
-    $_SESSION["user"] = [
-      "id" => (int)$user["id"],
-      "full_name" => $user["full_name"],
-      "email" => $user["email"],
-      "role" => $user["role"],
-    ];
+    $email = trim($_POST["email"] ?? "");
+    $password = $_POST["password"] ?? "";
 
-    header("Location: /e-learn/dashboard.php");
-    exit;
+    $stmt = $pdo->prepare("SELECT id, full_name, email, password_hash, role FROM users WHERE email = ?");
+    $stmt->execute([$email]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    // Fallback default admin account if no DB user exists for the supplied email.
+    if (
+      !$user &&
+      strcasecmp($email, $defaultAdminEmail) === 0 &&
+      $defaultAdminHash !== "" &&
+      password_verify($password, $defaultAdminHash)
+    ) {
+      $user = [
+        "id" => 0,
+        "full_name" => "Administrator",
+        "email" => $defaultAdminEmail,
+        "role" => "admin",
+      ];
+    } elseif (!$user || !password_verify($password, $user["password_hash"])) {
+      login_rate_limit_record_failure($rateScope, 900);
+      usleep(300000);
+      $error = "Invalid email or password.";
+    }
+
+    if (!$error) {
+      login_rate_limit_clear($rateScope);
+      session_regenerate_id(true);
+      $_SESSION["user"] = [
+        "id" => (int)$user["id"],
+        "full_name" => $user["full_name"],
+        "email" => $user["email"],
+        "role" => $user["role"],
+      ];
+
+      $dest = $next !== ""
+        ? $next
+        : ((($_SESSION["user"]["role"] ?? "") === "admin")
+          ? "/e-learn/admin/index.php"
+          : "/e-learn/dashboard.php");
+      header("Location: " . $dest);
+      exit;
+    }
   }
 }
 
@@ -43,6 +82,10 @@ include __DIR__ . "/includes/header.php";
       <?php endif; ?>
 
       <form method="post">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+        <?php if ($next !== ""): ?>
+          <input type="hidden" name="next" value="<?= htmlspecialchars($next) ?>">
+        <?php endif; ?>
         <div style="display:grid; gap:10px; margin-top:14px;">
           <label>
             <span class="badge">Email</span><br>
@@ -63,6 +106,9 @@ include __DIR__ . "/includes/header.php";
 
       <p style="color:var(--muted); margin-bottom:0; margin-top:12px;">
         No account? <a class="btn" href="/e-learn/register.php">Register</a>
+      </p>
+      <p style="color:var(--muted); margin-bottom:0; margin-top:10px; font-size:13px;">
+        Admin can sign in from this page using the configured default admin email/password hash.
       </p>
     </div>
   </div>

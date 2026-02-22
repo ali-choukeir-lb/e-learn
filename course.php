@@ -1,12 +1,67 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
-
+require __DIR__ . "/includes/security.php";
 require __DIR__ . "/includes/db.php";
-
-$pageTitle = "E-learn | Course";
-include __DIR__ . "/includes/header.php";
+require __DIR__ . "/includes/enrollments.php";
 
 $id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
+$status = trim($_GET["status"] ?? "");
+$statusMessages = [
+  "enrolled" => "You are now enrolled in this course.",
+  "unenrolled" => "You have been unenrolled from this course.",
+  "already_enrolled" => "You are already enrolled in this course.",
+  "not_enrolled" => "You were not enrolled in this course.",
+  "course_missing" => "Course not found.",
+  "action_failed" => "Could not update enrollment. Please try again.",
+];
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+  csrf_check();
+
+  $action = $_POST["action"] ?? "";
+  $courseId = (int)($_POST["course_id"] ?? 0);
+  if ($courseId <= 0) $courseId = (int)$id;
+
+  if (empty($_SESSION["user"])) {
+    $next = "/e-learn/course.php?id=" . $courseId;
+    header("Location: /e-learn/login.php?next=" . urlencode($next));
+    exit;
+  }
+
+  $user = $_SESSION["user"];
+  if (($user["role"] ?? "student") === "admin") {
+    header("Location: /e-learn/course.php?id=" . $courseId);
+    exit;
+  }
+
+  $courseExistsStmt = $pdo->prepare("SELECT 1 FROM courses WHERE id = ? LIMIT 1");
+  $courseExistsStmt->execute([$courseId]);
+  if (!$courseExistsStmt->fetchColumn()) {
+    header("Location: /e-learn/course.php?id=" . $courseId . "&status=course_missing");
+    exit;
+  }
+
+  try {
+    $userId = (int)$user["id"];
+
+    if ($action === "enroll") {
+      $added = enroll_user_in_course($pdo, $userId, $courseId);
+      $flag = $added ? "enrolled" : "already_enrolled";
+      header("Location: /e-learn/course.php?id=" . $courseId . "&status=" . $flag);
+      exit;
+    }
+
+    if ($action === "unenroll") {
+      $removed = unenroll_user_from_course($pdo, $userId, $courseId);
+      $flag = $removed ? "unenrolled" : "not_enrolled";
+      header("Location: /e-learn/course.php?id=" . $courseId . "&status=" . $flag);
+      exit;
+    }
+  } catch (PDOException $e) {
+    error_log("Course enrollment action failed: " . $e->getMessage());
+    header("Location: /e-learn/course.php?id=" . $courseId . "&status=action_failed");
+    exit;
+  }
+}
 
 $course = null;
 if ($id) {
@@ -19,6 +74,22 @@ if ($id) {
   $stmt->execute([$id]);
   $course = $stmt->fetch(PDO::FETCH_ASSOC);
 }
+
+$isLoggedIn = !empty($_SESSION["user"]);
+$isAdmin = $isLoggedIn && (($_SESSION["user"]["role"] ?? "") === "admin");
+$isStudent = $isLoggedIn && !$isAdmin;
+$enrolled = false;
+
+if ($isStudent && $course) {
+  try {
+    $enrolled = is_user_enrolled($pdo, (int)$_SESSION["user"]["id"], (int)$course["id"]);
+  } catch (PDOException $e) {
+    error_log("Enrollment check failed: " . $e->getMessage());
+  }
+}
+
+$pageTitle = "E-learn | Course";
+include __DIR__ . "/includes/header.php";
 ?>
 
 <section class="section">
@@ -28,16 +99,25 @@ if ($id) {
         <span class="badge">Oops</span>
         <h2 style="margin:10px 0 0;">Course not found</h2>
         <p style="color:var(--muted); line-height:1.6;">
-          The course you’re looking for doesn’t exist (or the link is wrong).
+          The course you're looking for doesn't exist (or the link is wrong).
         </p>
         <a class="btn" href="/e-learn/courses.php">Back to courses</a>
       </div>
     <?php else: ?>
       <div class="card">
+        <?php if (isset($statusMessages[$status])): ?>
+          <div class="alert <?= in_array($status, ["action_failed", "course_missing"], true) ? "error" : "success" ?>" style="margin-bottom:12px;">
+            <?= htmlspecialchars($statusMessages[$status]) ?>
+          </div>
+        <?php endif; ?>
+
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <span class="badge"><?= htmlspecialchars($course["category"] ?? "General") ?></span>
           <span class="badge"><?= htmlspecialchars($course["level"] ?? "Level") ?></span>
           <span class="badge"><?= htmlspecialchars($course["duration"] ?? "") ?></span>
+          <?php if ($enrolled): ?>
+            <span class="badge">Enrolled</span>
+          <?php endif; ?>
         </div>
 
         <h1 style="margin:14px 0 8px; font-size:32px;">
@@ -58,8 +138,25 @@ if ($id) {
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+          <?php if ($isStudent): ?>
+            <form method="post" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+              <input type="hidden" name="course_id" value="<?= (int)$course["id"] ?>">
+              <input type="hidden" name="action" value="<?= $enrolled ? "unenroll" : "enroll" ?>">
+              <button class="btn <?= $enrolled ? "" : "primary" ?>" type="submit" style="cursor:pointer;">
+                <?= $enrolled ? "Unenroll" : "Enroll now" ?>
+              </button>
+            </form>
+          <?php elseif (!$isLoggedIn): ?>
+            <a class="btn primary" href="/e-learn/login.php?next=<?= urlencode('/e-learn/course.php?id=' . (int)$course['id']) ?>">
+              Login to enroll
+            </a>
+          <?php endif; ?>
+
           <a class="btn primary" href="/e-learn/courses.php">Browse more courses</a>
-          <a class="btn" href="/e-learn/dashboard.php">Dashboard</a>
+          <?php if ($isLoggedIn && !$isAdmin): ?>
+            <a class="btn" href="/e-learn/dashboard.php">Dashboard</a>
+          <?php endif; ?>
         </div>
       </div>
     <?php endif; ?>
