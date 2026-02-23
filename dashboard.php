@@ -2,6 +2,7 @@
 require __DIR__ . "/includes/security.php";
 require __DIR__ . "/includes/db.php";
 require __DIR__ . "/includes/enrollments.php";
+require __DIR__ . "/includes/routes.php";
 
 if (!empty($_SESSION["user"]) && (($_SESSION["user"]["role"] ?? "") === "admin")) {
   header("Location: /e-learn/admin/index.php");
@@ -82,8 +83,12 @@ include __DIR__ . "/includes/header.php";
         <p class="dash-subtitle">Track your enrollments and keep exploring new courses.</p>
 
         <div class="dash-actions">
-          <a class="btn primary" href="/e-learn/courses.php">Browse Courses</a>
-          <a class="btn" href="/e-learn/courses.php?mine=1">My Enrollments</a>
+          <a class="btn primary" href="/e-learn/courses">Browse Courses</a>
+          <a class="btn" href="/e-learn/courses?mine=1">My Enrollments</a>
+          <a class="btn" href="/e-learn/my-courses.php">My Courses</a>
+          <a class="btn" href="/e-learn/wishlist.php">Wishlist</a>
+          <a class="btn" href="/e-learn/progress.php">Progress</a>
+          <a class="btn" href="/e-learn/orders.php">Billing</a>
           <a class="btn" href="/e-learn/profile.php">My Profile</a>
         </div>
       </div>
@@ -118,14 +123,14 @@ include __DIR__ . "/includes/header.php";
             <div class="mini">
               <b>You are not enrolled yet</b>
               <div style="margin-top:10px;">
-                <a class="btn" href="/e-learn/courses.php">Start now</a>
+                <a class="btn" href="/e-learn/courses">Start now</a>
               </div>
             </div>
           <?php else: ?>
             <?php foreach ($enrolledCourses as $course): ?>
               <div class="mini" style="align-items:flex-start; gap:10px;">
                 <div style="flex:1;">
-                  <a href="/e-learn/course.php?id=<?= (int)$course["id"] ?>"><b><?= htmlspecialchars((string)$course["title"]) ?></b></a>
+                  <a href="<?= htmlspecialchars(elearn_course_href($course)) ?>"><b><?= htmlspecialchars((string)$course["title"]) ?></b></a>
                   <div style="margin-top:6px;">
                     <span class="badge"><?= htmlspecialchars((string)$course["level"]) ?></span>
                     <span class="badge"><?= htmlspecialchars((string)$course["category"]) ?></span>
@@ -153,7 +158,7 @@ include __DIR__ . "/includes/header.php";
             </div>
           <?php else: ?>
             <?php foreach ($recommendedCourses as $c): ?>
-              <a class="mini" href="/e-learn/course.php?id=<?= (int)$c["id"] ?>">
+              <a class="mini" href="<?= htmlspecialchars(elearn_course_href($c)) ?>">
                 <b><?= htmlspecialchars((string)$c["title"]) ?></b>
                 <span class="badge"><?= htmlspecialchars((string)$c["level"]) ?></span>
               </a>
@@ -162,7 +167,7 @@ include __DIR__ . "/includes/header.php";
         </div>
 
         <div style="margin-top:12px;">
-          <a class="btn primary" href="/e-learn/courses.php">Explore all courses</a>
+          <a class="btn primary" href="/e-learn/courses">Explore all courses</a>
         </div>
       </div>
     </div>
@@ -171,3 +176,4 @@ include __DIR__ . "/includes/header.php";
 </section>
 
 <?php include __DIR__ . "/includes/footer.php"; ?>
+

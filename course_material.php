@@ -5,7 +5,7 @@ require __DIR__ . "/includes/enrollments.php";
 require __DIR__ . "/includes/course_materials.php";
 
 if (empty($_SESSION["user"])) {
-  $next = "/e-learn/courses.php";
+  $next = "/e-learn/courses";
   if (isset($_GET["id"])) {
     $next = "/e-learn/course_material.php?id=" . urlencode((string)$_GET["id"]);
   }
@@ -65,3 +65,4 @@ header("Content-Disposition: inline; filename=\"" . rawurlencode($downloadName) 
 header("X-Content-Type-Options: nosniff");
 readfile($realFile);
 exit;
+

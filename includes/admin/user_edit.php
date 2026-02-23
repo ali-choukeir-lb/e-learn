@@ -26,14 +26,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   $fullName = trim($_POST["full_name"] ?? "");
   $email = trim($_POST["email"] ?? "");
   $bio = trim($_POST["bio"] ?? "");
+  $role = trim($_POST["role"] ?? "student");
 
   if ($fullName === "") $errors[] = "Full name is required.";
   if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = "Valid email is required.";
+  if (!in_array($role, ["student", "instructor"], true)) $errors[] = "Invalid role value.";
 
   if (!$errors) {
     try {
-      $upd = $pdo->prepare("UPDATE users SET full_name = ?, email = ?, bio = ? WHERE id = ? AND role <> 'admin'");
-      $upd->execute([$fullName, $email, $bio, $id]);
+      $upd = $pdo->prepare("UPDATE users SET full_name = ?, email = ?, bio = ?, role = ? WHERE id = ? AND role <> 'admin'");
+      $upd->execute([$fullName, $email, $bio, $role, $id]);
       $success = "User updated successfully.";
     } catch (PDOException $e) {
       if (($e->errorInfo[0] ?? "") === "23000") {
@@ -83,6 +85,14 @@ include __DIR__ . "/../header.php";
         <label>
           <span class="badge">Email</span>
           <input class="input" type="email" name="email" value="<?= htmlspecialchars($user["email"]) ?>" required>
+        </label>
+
+        <label>
+          <span class="badge">Role</span>
+          <select class="input" name="role">
+            <option value="student" <?= (($user["role"] ?? "student") === "student") ? "selected" : "" ?>>student</option>
+            <option value="instructor" <?= (($user["role"] ?? "") === "instructor") ? "selected" : "" ?>>instructor</option>
+          </select>
         </label>
 
         <label style="grid-column:1/-1;">

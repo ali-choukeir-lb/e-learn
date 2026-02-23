@@ -1,0 +1,16 @@
+RewriteEngine On
+RewriteBase /e-learn/
+
+# Keep existing files/directories working as-is.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Clean catalog and course detail routes.
+RewriteRule ^courses/?$ courses.php [L,QSA]
+RewriteRule ^courses/([0-9]+)(?:-[A-Za-z0-9-]+)?/?$ course.php?id=$1 [L,QSA]
+RewriteRule ^courses/([A-Za-z][A-Za-z0-9-]*)/?$ course.php?slug=$1 [L,QSA]
+
+# Category pages.
+RewriteRule ^categories/?$ categories.php [L,QSA]
+RewriteRule ^categories/([A-Za-z0-9-]+)/?$ categories.php?slug=$1 [L,QSA]

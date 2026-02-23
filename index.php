@@ -1,6 +1,7 @@
 <?php
 if (session_status() === PHP_SESSION_NONE) session_start();
 require __DIR__ . "/includes/db.php";
+require __DIR__ . "/includes/routes.php";
 
 $pageTitle = "E-learn | Learn anywhere. Grow everywhere.";
 include __DIR__ . "/includes/header.php";
@@ -30,7 +31,7 @@ $primaryCtaText = $isAdmin ? "Open Admin Panel" : ($isLoggedIn ? "Go to Dashboar
 
       <div class="cta-row">
         <a class="btn primary" href="<?= $primaryCtaHref ?>"><?= htmlspecialchars($primaryCtaText) ?></a>
-        <a class="btn" href="/e-learn/courses.php">Browse courses</a>
+        <a class="btn" href="/e-learn/courses">Browse courses</a>
       </div>
 
       <div class="trust-row">
@@ -122,7 +123,7 @@ $primaryCtaText = $isAdmin ? "Open Admin Panel" : ($isLoggedIn ? "Go to Dashboar
   <div class="container">
     <div class="section-head">
       <h2>Featured courses</h2>
-      <a class="btn" href="/e-learn/courses.php">See all</a>
+      <a class="btn" href="/e-learn/courses">See all</a>
     </div>
 
     <div class="grid">
@@ -138,7 +139,7 @@ $primaryCtaText = $isAdmin ? "Open Admin Panel" : ($isLoggedIn ? "Go to Dashboar
             <h3 style="margin:10px 0 0;"><?= htmlspecialchars($c["title"]) ?></h3>
             <p><?= htmlspecialchars($c["short_desc"]) ?></p>
             <p style="color:var(--muted); margin:10px 0 0;">Duration: <?= htmlspecialchars($c["duration"]) ?></p>
-            <a class="btn" style="margin-top:12px;" href="/e-learn/course.php?id=<?= (int)$c["id"] ?>">View details</a>
+            <a class="btn" style="margin-top:12px;" href="<?= htmlspecialchars(elearn_course_href($c)) ?>">View details</a>
           </div>
         <?php endforeach; ?>
       <?php endif; ?>
@@ -174,7 +175,7 @@ $primaryCtaText = $isAdmin ? "Open Admin Panel" : ($isLoggedIn ? "Go to Dashboar
 
       <div class="cta-row" style="margin-top:14px;">
         <a class="btn primary" href="<?= $primaryCtaHref ?>"><?= htmlspecialchars($primaryCtaText) ?></a>
-        <a class="btn" href="/e-learn/courses.php">Browse courses</a>
+        <a class="btn" href="/e-learn/courses">Browse courses</a>
       </div>
     </div>
   </div>
@@ -220,10 +221,11 @@ $primaryCtaText = $isAdmin ? "Open Admin Panel" : ($isLoggedIn ? "Go to Dashboar
       </p>
       <div class="cta-row">
         <a class="btn primary" href="<?= $primaryCtaHref ?>"><?= htmlspecialchars($primaryCtaText) ?></a>
-        <a class="btn" href="/e-learn/courses.php">Browse courses</a>
+        <a class="btn" href="/e-learn/courses">Browse courses</a>
       </div>
     </div>
   </div>
 </section>
 
 <?php include __DIR__ . "/includes/footer.php"; ?>
+

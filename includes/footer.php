@@ -2,7 +2,16 @@
 
 <footer class="site-footer">
   <div class="container">
-    <p>© <?= date("Y") ?> E-learn. All rights reserved.</p>
+    <p>&copy; <?= date("Y") ?> E-learn. All rights reserved.</p>
+    <p style="margin-top:8px; display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="btn" href="/e-learn/about.php">About</a>
+      <a class="btn" href="/e-learn/pricing.php">Pricing</a>
+      <a class="btn" href="/e-learn/faq.php">FAQ</a>
+      <a class="btn" href="/e-learn/contact.php">Contact</a>
+      <a class="btn" href="/e-learn/terms.php">Terms</a>
+      <a class="btn" href="/e-learn/privacy.php">Privacy</a>
+      <a class="btn" href="/e-learn/refund-policy.php">Refund policy</a>
+    </p>
   </div>
 </footer>
 

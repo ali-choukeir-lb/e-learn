@@ -35,7 +35,7 @@ $pageTitle = "E-learn | Admin - Users";
 include __DIR__ . "/../header.php";
 
 $users = $pdo->query("
-  SELECT id, full_name, email, created_at
+  SELECT id, full_name, email, role, created_at
   FROM users
   WHERE role <> 'admin'
   ORDER BY id DESC
@@ -61,7 +61,7 @@ $users = $pdo->query("
           <table class="table">
             <thead>
               <tr>
-                <th>ID</th><th>Name</th><th>Email</th><th>Actions</th>
+                <th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -70,6 +70,7 @@ $users = $pdo->query("
                   <td><?= (int)$u["id"] ?></td>
                   <td><?= htmlspecialchars($u["full_name"]) ?></td>
                   <td><?= htmlspecialchars($u["email"]) ?></td>
+                  <td><?= htmlspecialchars((string)$u["role"]) ?></td>
                   <td style="display:flex; gap:8px; flex-wrap:wrap;">
                     <a class="btn" href="/e-learn/admin/user_edit.php?id=<?= (int)$u["id"] ?>">Edit</a>
 
@@ -85,7 +86,7 @@ $users = $pdo->query("
                 </tr>
               <?php endforeach; ?>
               <?php if (!$users): ?>
-                <tr><td colspan="4" style="color:var(--muted);">No non-admin users found.</td></tr>
+                <tr><td colspan="5" style="color:var(--muted);">No non-admin users found.</td></tr>
               <?php endif; ?>
             </tbody>
           </table>

@@ -59,7 +59,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         ? $next
         : ((($_SESSION["user"]["role"] ?? "") === "admin")
           ? "/e-learn/admin/index.php"
-          : "/e-learn/dashboard.php");
+          : ((($_SESSION["user"]["role"] ?? "") === "instructor")
+            ? "/e-learn/instructor/index.php"
+            : "/e-learn/dashboard.php"));
       header("Location: " . $dest);
       exit;
     }

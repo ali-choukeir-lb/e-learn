@@ -16,6 +16,19 @@ function require_admin(): void {
   }
 }
 
+function is_instructor_role(string $role): bool {
+  return $role === "instructor" || $role === "admin";
+}
+
+function require_instructor(): void {
+  require_login();
+  $role = (string)($_SESSION["user"]["role"] ?? "student");
+  if (!is_instructor_role($role)) {
+    header("Location: /e-learn/dashboard.php");
+    exit;
+  }
+}
+
 function csrf_token(): string {
   if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));

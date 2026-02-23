@@ -28,7 +28,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if ($name === "") $errors[] = "Name is required.";
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = "Valid email is required.";
-    if (!in_array($role, ["student","admin"], true)) $errors[] = "Invalid role.";
+    if (!in_array($role, ["student","instructor","admin"], true)) $errors[] = "Invalid role.";
 
     // unique email check
     if (!$errors) {
@@ -100,6 +100,7 @@ include __DIR__ . "/../includes/header.php";
             <span class="badge">Role</span>
             <select class="input" name="role">
               <option value="student" <?= $user["role"] === "student" ? "selected" : "" ?>>student</option>
+              <option value="instructor" <?= $user["role"] === "instructor" ? "selected" : "" ?>>instructor</option>
               <option value="admin" <?= $user["role"] === "admin" ? "selected" : "" ?>>admin</option>
             </select>
           </label>
