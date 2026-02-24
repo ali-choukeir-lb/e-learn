@@ -2,6 +2,11 @@
 session_start();
 require __DIR__ . "/includes/db.php";
 
+if (!empty($_SESSION["user"]) && ($_SESSION["user"]["role"] ?? "") === "admin") {
+  header("Location: /e-learn/admin/index.php");
+  exit;
+}
+
 if (empty($_SESSION["user"])) {
   header("Location: /e-learn/login.php");
   exit;
@@ -136,7 +141,7 @@ $initials = strtoupper(mb_substr($user["full_name"], 0, 1));
           <div class="side-links">
             <a href="#account">Account</a>
             <a href="#security">Security</a>
-            <a href="#danger">Danger zone</a>
+            <a href="#danger">Delete Account</a>
           </div>
         </div>
       </aside>
@@ -218,7 +223,7 @@ $initials = strtoupper(mb_substr($user["full_name"], 0, 1));
 
         <!-- Danger Zone -->
         <div class="card" id="danger" style="margin-top:14px; border-color: rgba(255,120,120,.25);">
-          <h2 style="margin-top:0;">Danger zone</h2>
+          <h2 style="margin-top:0;">Delete Account</h2>
           <p style="color:var(--muted); margin-top:0;">Delete your account permanently (cannot be undone).</p>
 
           <form method="post" class="form-grid">

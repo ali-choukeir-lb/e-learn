@@ -20,9 +20,7 @@ $isCourses    = (strpos($path, "/e-learn/courses.php") === 0) || (strpos($path, 
 $isCategories = (strpos($path, "/e-learn/categories.php") === 0) || ($path === "/e-learn/categories") || (strpos($path, "/e-learn/categories/") === 0);
 $isDashboard  = (strpos($path, "/e-learn/dashboard.php") === 0);
 $isMyCourses  = (strpos($path, "/e-learn/my-courses.php") === 0);
-$isWishlist   = (strpos($path, "/e-learn/wishlist.php") === 0);
 $isProgress   = (strpos($path, "/e-learn/progress.php") === 0);
-$isOrders     = (strpos($path, "/e-learn/orders.php") === 0);
 $isAssess     = (strpos($path, "/e-learn/assessments.php") === 0);
 $isNotify     = (strpos($path, "/e-learn/notifications.php") === 0);
 $isInstructorArea = (strpos($path, "/e-learn/instructor/") === 0);
@@ -60,10 +58,8 @@ $isLogin      = (strpos($path, "/e-learn/login.php") === 0);
         <?php else: ?>
           <a class="<?= active_if($isDashboard) ?>" href="/e-learn/dashboard.php">Dashboard</a>
           <a class="<?= active_if($isMyCourses) ?>" href="/e-learn/my-courses.php">My Courses</a>
-          <a class="<?= active_if($isWishlist) ?>" href="/e-learn/wishlist.php">Wishlist</a>
           <a class="<?= active_if($isProgress) ?>" href="/e-learn/progress.php">Progress</a>
           <a class="<?= active_if($isAssess) ?>" href="/e-learn/assessments.php">Assessments</a>
-          <a class="<?= active_if($isOrders) ?>" href="/e-learn/orders.php">Billing</a>
           <a class="<?= active_if($isNotify) ?>" href="/e-learn/notifications.php">Notifications</a>
           <?php if ($isInstructor): ?>
             <a class="<?= active_if($isInstructorArea) ?>" href="/e-learn/instructor/index.php">Instructor</a>

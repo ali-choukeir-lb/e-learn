@@ -32,13 +32,6 @@ function assign_instructor_to_course(PDO $pdo, int $instructorUserId, int $cours
   return $stmt->rowCount() > 0;
 }
 
-function get_instructor_course_ids(PDO $pdo, int $instructorUserId): array {
-  ensure_instructor_courses_table($pdo);
-  $stmt = $pdo->prepare("SELECT course_id FROM instructor_courses WHERE instructor_user_id = ?");
-  $stmt->execute([$instructorUserId]);
-  return array_map("intval", $stmt->fetchAll(PDO::FETCH_COLUMN));
-}
-
 function get_instructor_courses(PDO $pdo, int $instructorUserId, int $limit = 100): array {
   ensure_instructor_courses_table($pdo);
   $limit = max(1, min(200, $limit));
@@ -76,4 +69,3 @@ function unassign_instructor_from_course(PDO $pdo, int $instructorUserId, int $c
   $stmt->execute([$instructorUserId, $courseId]);
   return $stmt->rowCount() > 0;
 }
-

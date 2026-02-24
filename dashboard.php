@@ -86,9 +86,7 @@ include __DIR__ . "/includes/header.php";
           <a class="btn primary" href="/e-learn/courses">Browse Courses</a>
           <a class="btn" href="/e-learn/courses?mine=1">My Enrollments</a>
           <a class="btn" href="/e-learn/my-courses.php">My Courses</a>
-          <a class="btn" href="/e-learn/wishlist.php">Wishlist</a>
           <a class="btn" href="/e-learn/progress.php">Progress</a>
-          <a class="btn" href="/e-learn/orders.php">Billing</a>
           <a class="btn" href="/e-learn/profile.php">My Profile</a>
         </div>
       </div>

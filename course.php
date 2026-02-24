@@ -3,10 +3,8 @@ require __DIR__ . "/includes/security.php";
 require __DIR__ . "/includes/db.php";
 require __DIR__ . "/includes/enrollments.php";
 require __DIR__ . "/includes/course_materials.php";
-require __DIR__ . "/includes/wishlist.php";
 require __DIR__ . "/includes/notifications.php";
 require __DIR__ . "/includes/routes.php";
-require __DIR__ . "/includes/orders.php";
 
 $id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
 $slug = strtolower(trim($_GET["slug"] ?? ""));
@@ -33,10 +31,6 @@ $statusMessages = [
   "unenrolled" => "You have been unenrolled from this course.",
   "already_enrolled" => "You are already enrolled in this course.",
   "not_enrolled" => "You were not enrolled in this course.",
-  "wishlisted" => "Course added to wishlist.",
-  "already_wishlisted" => "Course is already in your wishlist.",
-  "unwishlisted" => "Course removed from your wishlist.",
-  "not_wishlisted" => "Course was not in your wishlist.",
   "course_missing" => "Course not found.",
   "action_failed" => "Could not update enrollment. Please try again.",
 ];
@@ -74,7 +68,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       $added = enroll_user_in_course($pdo, $userId, $courseId);
       $flag = $added ? "enrolled" : "already_enrolled";
       if ($added) {
-        record_course_order($pdo, $userId, $courseId, 0.0, "USD");
         add_notification($pdo, $userId, "Enrollment confirmed", "You enrolled in a course from the details page.");
       }
       header("Location: /e-learn/course.php?id=" . $courseId . "&status=" . $flag);
@@ -86,26 +79,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       $flag = $removed ? "unenrolled" : "not_enrolled";
       if ($removed) {
         add_notification($pdo, $userId, "Enrollment removed", "A course was removed from your enrollments.");
-      }
-      header("Location: /e-learn/course.php?id=" . $courseId . "&status=" . $flag);
-      exit;
-    }
-
-    if ($action === "wishlist_add") {
-      $added = add_course_to_wishlist($pdo, $userId, $courseId);
-      $flag = $added ? "wishlisted" : "already_wishlisted";
-      if ($added) {
-        add_notification($pdo, $userId, "Wishlist updated", "Course added to wishlist from details page.");
-      }
-      header("Location: /e-learn/course.php?id=" . $courseId . "&status=" . $flag);
-      exit;
-    }
-
-    if ($action === "wishlist_remove") {
-      $removed = remove_course_from_wishlist($pdo, $userId, $courseId);
-      $flag = $removed ? "unwishlisted" : "not_wishlisted";
-      if ($removed) {
-        add_notification($pdo, $userId, "Wishlist updated", "Course removed from wishlist.");
       }
       header("Location: /e-learn/course.php?id=" . $courseId . "&status=" . $flag);
       exit;
@@ -133,7 +106,6 @@ $isLoggedIn = !empty($_SESSION["user"]);
 $isAdmin = $isLoggedIn && (($_SESSION["user"]["role"] ?? "") === "admin");
 $isStudent = $isLoggedIn && !$isAdmin;
 $enrolled = false;
-$wishlisted = false;
 $materials = [];
 
 if ($isStudent && $course) {
@@ -141,12 +113,6 @@ if ($isStudent && $course) {
     $enrolled = is_user_enrolled($pdo, (int)$_SESSION["user"]["id"], (int)$course["id"]);
   } catch (PDOException $e) {
     error_log("Enrollment check failed: " . $e->getMessage());
-  }
-
-  try {
-    $wishlisted = is_course_in_wishlist($pdo, (int)$_SESSION["user"]["id"], (int)$course["id"]);
-  } catch (PDOException $e) {
-    error_log("Wishlist check failed: " . $e->getMessage());
   }
 }
 
@@ -187,9 +153,6 @@ include __DIR__ . "/includes/header.php";
           <span class="badge"><?= htmlspecialchars($course["duration"] ?? "") ?></span>
           <?php if ($enrolled): ?>
             <span class="badge">Enrolled</span>
-          <?php endif; ?>
-          <?php if ($wishlisted): ?>
-            <span class="badge">Wishlisted</span>
           <?php endif; ?>
         </div>
 
@@ -243,15 +206,6 @@ include __DIR__ . "/includes/header.php";
               <input type="hidden" name="action" value="<?= $enrolled ? "unenroll" : "enroll" ?>">
               <button class="btn <?= $enrolled ? "" : "primary" ?>" type="submit" style="cursor:pointer;">
                 <?= $enrolled ? "Unenroll" : "Enroll now" ?>
-              </button>
-            </form>
-
-            <form method="post" style="margin:0;">
-              <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
-              <input type="hidden" name="course_id" value="<?= (int)$course["id"] ?>">
-              <input type="hidden" name="action" value="<?= $wishlisted ? "wishlist_remove" : "wishlist_add" ?>">
-              <button class="btn" type="submit" style="cursor:pointer;">
-                <?= $wishlisted ? "Remove wishlist" : "Add to wishlist" ?>
               </button>
             </form>
           <?php elseif (!$isLoggedIn): ?>

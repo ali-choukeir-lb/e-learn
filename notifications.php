@@ -68,6 +68,7 @@ include __DIR__ . "/includes/header.php";
       <h2>Notifications</h2>
       <span class="badge"><?= $unreadCount ?> unread</span>
     </div>
+    <p style="color:var(--muted); margin-top:10px;">Notifications are auto-deleted after 48 hours.</p>
 
     <?php if (isset($statusMessages[$status])): ?>
       <div class="alert <?= $status === "marked" ? "success" : "error" ?>" style="margin-top:12px;">
@@ -87,7 +88,7 @@ include __DIR__ . "/includes/header.php";
       <?php if (!$items): ?>
         <div class="card">
           <h3 style="margin-top:0;">No notifications yet</h3>
-          <p style="color:var(--muted);">Enrollment and wishlist updates will appear here.</p>
+          <p style="color:var(--muted);">Enrollment and progress updates will appear here.</p>
         </div>
       <?php else: ?>
         <?php foreach ($items as $item): ?>
@@ -116,4 +117,3 @@ include __DIR__ . "/includes/header.php";
 </section>
 
 <?php include __DIR__ . "/includes/footer.php"; ?>
-

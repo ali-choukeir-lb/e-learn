@@ -18,7 +18,7 @@ include __DIR__ . "/includes/header.php";
       </details>
       <details class="faq card">
         <summary>How do enrollments work?</summary>
-        <p>From catalog, course details, or wishlist, click enroll. The course appears in My Courses immediately.</p>
+        <p>From catalog or course details, click enroll. The course appears in My Courses immediately.</p>
       </details>
       <details class="faq card">
         <summary>Where can I track progress and certificates?</summary>
@@ -33,4 +33,3 @@ include __DIR__ . "/includes/header.php";
 </section>
 
 <?php include __DIR__ . "/includes/footer.php"; ?>
-

@@ -6,6 +6,10 @@ RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]
 
+# Removed features: redirect legacy wishlist/billing endpoints.
+RewriteRule ^wishlist(?:\.php)?/?$ dashboard.php [R=302,L,QSA]
+RewriteRule ^orders(?:\.php)?/?$ dashboard.php [R=302,L,QSA]
+
 # Clean catalog and course detail routes.
 RewriteRule ^courses/?$ courses.php [L,QSA]
 RewriteRule ^courses/([0-9]+)(?:-[A-Za-z0-9-]+)?/?$ course.php?id=$1 [L,QSA]

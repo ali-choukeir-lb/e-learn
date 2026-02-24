@@ -4,14 +4,11 @@ require_admin();
 require __DIR__ . "/../db.php";
 
 $id = (int)($_GET["id"] ?? 0);
-if ($id <= 0) {
-  header("Location: /e-learn/admin/users.php");
-  exit;
-}
 
-$stmt = $pdo->prepare("SELECT id, full_name, email, role, bio, created_at FROM users WHERE id = ? AND role <> 'admin'");
+$stmt = $pdo->prepare("SELECT id, full_name, email, role FROM users WHERE id = ?");
 $stmt->execute([$id]);
-$user = $stmt->fetch(PDO::FETCH_ASSOC);
+$user = $stmt->fetch();
+
 if (!$user) {
   header("Location: /e-learn/admin/users.php");
   exit;
@@ -22,33 +19,43 @@ $success = "";
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
   csrf_check();
+  $action = $_POST["action"] ?? "";
 
-  $fullName = trim($_POST["full_name"] ?? "");
-  $email = trim($_POST["email"] ?? "");
-  $bio = trim($_POST["bio"] ?? "");
-  $role = trim($_POST["role"] ?? "student");
+  if ($action === "update_user") {
+    $name = trim($_POST["full_name"] ?? "");
+    $email = trim($_POST["email"] ?? "");
+    $role = $_POST["role"] ?? "student";
 
-  if ($fullName === "") $errors[] = "Full name is required.";
-  if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = "Valid email is required.";
-  if (!in_array($role, ["student", "instructor"], true)) $errors[] = "Invalid role value.";
+    if ($name === "") $errors[] = "Name is required.";
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = "Valid email is required.";
+    if (!in_array($role, ["student","instructor","admin"], true)) $errors[] = "Invalid role.";
 
-  if (!$errors) {
-    try {
-      $upd = $pdo->prepare("UPDATE users SET full_name = ?, email = ?, bio = ?, role = ? WHERE id = ? AND role <> 'admin'");
-      $upd->execute([$fullName, $email, $bio, $role, $id]);
-      $success = "User updated successfully.";
-    } catch (PDOException $e) {
-      if (($e->errorInfo[0] ?? "") === "23000") {
-        $errors[] = "Email is already in use by another account.";
-      } else {
-        error_log("Admin user update failed: " . $e->getMessage());
-        $errors[] = "Failed to update user. Please try again.";
-      }
+    if (!$errors) {
+      $chk = $pdo->prepare("SELECT id FROM users WHERE email=? AND id<>?");
+      $chk->execute([$email, $id]);
+      if ($chk->fetch()) $errors[] = "Email already used by another user.";
+    }
+
+    if (!$errors) {
+      $upd = $pdo->prepare("UPDATE users SET full_name=?, email=?, role=? WHERE id=?");
+      $upd->execute([$name, $email, $role, $id]);
+      $success = "User updated.";
+    }
+  }
+
+  if ($action === "reset_password") {
+    $new = $_POST["new_password"] ?? "";
+    if (strlen($new) < 8) $errors[] = "New password must be at least 8 characters.";
+    if (!$errors) {
+      $hash = password_hash($new, PASSWORD_DEFAULT);
+      $upd = $pdo->prepare("UPDATE users SET password_hash=? WHERE id=?");
+      $upd->execute([$hash, $id]);
+      $success = "Password reset successfully.";
     }
   }
 
   $stmt->execute([$id]);
-  $user = $stmt->fetch(PDO::FETCH_ASSOC);
+  $user = $stmt->fetch();
 }
 
 $pageTitle = "E-learn | Admin - Edit User";
@@ -59,13 +66,9 @@ include __DIR__ . "/../header.php";
   <div class="container" style="max-width:900px;">
     <div class="card">
       <span class="badge">Admin</span>
-      <h2 style="margin:10px 0 0;">Edit User #<?= (int)$user["id"] ?></h2>
-      <p style="color:var(--muted); margin-top:8px;">Created: <?= htmlspecialchars((string)$user["created_at"]) ?></p>
+      <h2 style="margin:10px 0 0;">Edit User</h2>
 
-      <?php if ($success): ?>
-        <div class="alert success" style="margin-top:12px;"><?= htmlspecialchars($success) ?></div>
-      <?php endif; ?>
-
+      <?php if ($success): ?><div class="alert success" style="margin-top:12px;"><?= htmlspecialchars($success) ?></div><?php endif; ?>
       <?php if ($errors): ?>
         <div class="alert error" style="margin-top:12px;">
           <ul style="margin:0; padding-left:18px;">
@@ -74,37 +77,56 @@ include __DIR__ . "/../header.php";
         </div>
       <?php endif; ?>
 
-      <form method="post" class="form-grid" style="margin-top:12px;">
-        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+      <div class="card" style="margin-top:14px;">
+        <h3 style="margin-top:0;">Account info</h3>
 
-        <label>
-          <span class="badge">Full name</span>
-          <input class="input" name="full_name" value="<?= htmlspecialchars($user["full_name"]) ?>" required>
-        </label>
+        <form method="post" class="form-grid">
+          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+          <input type="hidden" name="action" value="update_user">
 
-        <label>
-          <span class="badge">Email</span>
-          <input class="input" type="email" name="email" value="<?= htmlspecialchars($user["email"]) ?>" required>
-        </label>
+          <label>
+            <span class="badge">Full name</span>
+            <input class="input" name="full_name" value="<?= htmlspecialchars($user["full_name"]) ?>" required>
+          </label>
 
-        <label>
-          <span class="badge">Role</span>
-          <select class="input" name="role">
-            <option value="student" <?= (($user["role"] ?? "student") === "student") ? "selected" : "" ?>>student</option>
-            <option value="instructor" <?= (($user["role"] ?? "") === "instructor") ? "selected" : "" ?>>instructor</option>
-          </select>
-        </label>
+          <label>
+            <span class="badge">Email</span>
+            <input class="input" type="email" name="email" value="<?= htmlspecialchars($user["email"]) ?>" required>
+          </label>
 
-        <label style="grid-column:1/-1;">
-          <span class="badge">Bio</span>
-          <textarea class="input" name="bio" rows="4"><?= htmlspecialchars($user["bio"] ?? "") ?></textarea>
-        </label>
+          <label>
+            <span class="badge">Role</span>
+            <select class="input" name="role">
+              <option value="student" <?= $user["role"] === "student" ? "selected" : "" ?>>student</option>
+              <option value="instructor" <?= $user["role"] === "instructor" ? "selected" : "" ?>>instructor</option>
+              <option value="admin" <?= $user["role"] === "admin" ? "selected" : "" ?>>admin</option>
+            </select>
+          </label>
 
-        <div style="grid-column:1/-1; display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn primary" type="submit" style="cursor:pointer;">Save user</button>
-          <a class="btn" href="/e-learn/admin/users.php">Back to users</a>
-        </div>
-      </form>
+          <div style="grid-column:1/-1; display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn primary" type="submit" style="cursor:pointer;">Save</button>
+            <a class="btn" href="/e-learn/admin/users.php">Back</a>
+          </div>
+        </form>
+      </div>
+
+      <div class="card" style="margin-top:14px;">
+        <h3 style="margin-top:0;">Reset password</h3>
+        <form method="post" class="form-grid">
+          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+          <input type="hidden" name="action" value="reset_password">
+
+          <label style="grid-column:1/-1;">
+            <span class="badge">New password</span>
+            <input class="input" type="password" name="new_password" required>
+          </label>
+
+          <div style="grid-column:1/-1;">
+            <button class="btn" type="submit" style="cursor:pointer;">Reset password</button>
+          </div>
+        </form>
+      </div>
+
     </div>
   </div>
 </section>
