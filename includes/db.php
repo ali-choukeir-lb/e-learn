@@ -1,10 +1,34 @@
 <?php
 $host = getenv("DB_HOST") ?: "127.0.0.1";
 $dbname = getenv("DB_NAME") ?: "elearn";
-$user = getenv("DB_USER") ?: "root";
+$appEnv = strtolower(trim((string)(getenv("APP_ENV") ?: "local")));
+$allowInsecureDefaults = (
+  ((string)(getenv("ALLOW_INSECURE_DB_DEFAULTS") ?: "")) === "1" ||
+  in_array($appEnv, ["local", "development", "dev"], true)
+);
+
+$user = getenv("DB_USER");
 $pass = getenv("DB_PASS");
-if ($pass === false) {
-  $pass = "";
+
+if ($allowInsecureDefaults) {
+  if ($user === false || trim((string)$user) === "") {
+    $user = "root";
+  }
+  if ($pass === false) {
+    $pass = "";
+  }
+}
+
+if ($user === false || trim((string)$user) === "") {
+  error_log("DB configuration missing DB_USER.");
+  http_response_code(500);
+  exit("Database configuration error.");
+}
+
+if ($pass === false || (!$allowInsecureDefaults && $pass === "")) {
+  error_log("DB configuration missing DB_PASS (or insecure local mode not enabled).");
+  http_response_code(500);
+  exit("Database configuration error.");
 }
 
 try {

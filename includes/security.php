@@ -1,5 +1,25 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
+if (session_status() === PHP_SESSION_NONE) {
+  $isHttps = (
+    (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ||
+    (($_SERVER["SERVER_PORT"] ?? "") === "443")
+  );
+
+  ini_set("session.use_strict_mode", "1");
+  ini_set("session.use_only_cookies", "1");
+  ini_set("session.cookie_httponly", "1");
+  ini_set("session.cookie_secure", $isHttps ? "1" : "0");
+
+  session_set_cookie_params([
+    "lifetime" => 0,
+    "path" => "/",
+    "secure" => $isHttps,
+    "httponly" => true,
+    "samesite" => "Lax",
+  ]);
+
+  session_start();
+}
 
 function require_login(): void {
   if (empty($_SESSION["user"])) {
@@ -11,19 +31,6 @@ function require_login(): void {
 function require_admin(): void {
   require_login();
   if (($_SESSION["user"]["role"] ?? "student") !== "admin") {
-    header("Location: /e-learn/dashboard.php");
-    exit;
-  }
-}
-
-function is_instructor_role(string $role): bool {
-  return $role === "instructor" || $role === "admin";
-}
-
-function require_instructor(): void {
-  require_login();
-  $role = (string)($_SESSION["user"]["role"] ?? "student");
-  if (!is_instructor_role($role)) {
     header("Location: /e-learn/dashboard.php");
     exit;
   }
@@ -45,6 +52,20 @@ function csrf_check(): void {
 }
 
 function client_ip(): string {
+  $remoteAddr = trim((string)($_SERVER["REMOTE_ADDR"] ?? ""));
+  if ($remoteAddr === "") {
+    return "unknown";
+  }
+
+  $trustedProxiesRaw = (string)(getenv("TRUSTED_PROXY_IPS") ?: "");
+  $trustedProxies = array_filter(array_map("trim", explode(",", $trustedProxiesRaw)), fn(string $v): bool => $v !== "");
+  $isTrustedProxy = in_array($remoteAddr, $trustedProxies, true);
+
+  // Only trust X-Forwarded-For when the immediate peer is an explicitly trusted proxy.
+  if (!$isTrustedProxy) {
+    return $remoteAddr;
+  }
+
   $forwarded = $_SERVER["HTTP_X_FORWARDED_FOR"] ?? "";
   if ($forwarded !== "") {
     $parts = explode(",", $forwarded);
@@ -54,7 +75,7 @@ function client_ip(): string {
     }
   }
 
-  return $_SERVER["REMOTE_ADDR"] ?? "unknown";
+  return $remoteAddr;
 }
 
 function login_rate_limit_file(string $scope): string {

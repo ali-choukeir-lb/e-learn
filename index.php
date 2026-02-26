@@ -1,5 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) session_start();
+require __DIR__ . "/includes/security.php";
 require __DIR__ . "/includes/db.php";
 
 $pageTitle = "E-learn | Learn anywhere. Grow everywhere.";

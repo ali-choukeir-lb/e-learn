@@ -44,12 +44,8 @@ if ($role !== "admin") {
   }
 }
 
-$baseDir = realpath(course_materials_storage_dir());
-$relative = basename((string)$material["file_path"]);
-$filePath = $baseDir ? ($baseDir . DIRECTORY_SEPARATOR . $relative) : "";
-$realFile = $filePath !== "" ? realpath($filePath) : false;
-
-if (!$baseDir || !$realFile || strpos($realFile, $baseDir) !== 0 || !is_file($realFile)) {
+$realFile = resolve_course_material_path((string)$material["file_path"]);
+if ($realFile === null || !is_file($realFile)) {
   http_response_code(404);
   exit("PDF file not found.");
 }

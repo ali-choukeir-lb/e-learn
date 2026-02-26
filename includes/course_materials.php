@@ -24,7 +24,28 @@ function ensure_course_materials_table(PDO $pdo): void {
 }
 
 function course_materials_storage_dir(): string {
+  $custom = trim((string)(getenv("COURSE_PDF_STORAGE_DIR") ?: ""));
+  if ($custom !== "") {
+    return rtrim($custom, "\\/");
+  }
+
+  // Keep uploads outside web root by default (e.g. C:\xampp\elearn_private\course_pdfs).
+  return dirname(dirname(dirname(__DIR__))) . DIRECTORY_SEPARATOR . "elearn_private" . DIRECTORY_SEPARATOR . "course_pdfs";
+}
+
+function legacy_course_materials_storage_dir(): string {
   return dirname(__DIR__) . DIRECTORY_SEPARATOR . "storage" . DIRECTORY_SEPARATOR . "course_pdfs";
+}
+
+function course_materials_storage_dirs(): array {
+  $dirs = [course_materials_storage_dir()];
+  $legacy = legacy_course_materials_storage_dir();
+
+  if (!in_array($legacy, $dirs, true)) {
+    $dirs[] = $legacy;
+  }
+
+  return $dirs;
 }
 
 function ensure_course_materials_storage_dir(): void {
@@ -32,6 +53,27 @@ function ensure_course_materials_storage_dir(): void {
   if (!is_dir($dir) && !@mkdir($dir, 0775, true) && !is_dir($dir)) {
     throw new RuntimeException("Could not create PDF storage directory.");
   }
+}
+
+function resolve_course_material_path(string $storedName): ?string {
+  $relative = basename($storedName);
+  if ($relative === "") return null;
+
+  foreach (course_materials_storage_dirs() as $dir) {
+    $baseDir = realpath($dir);
+    if (!$baseDir) continue;
+
+    $fullPath = $baseDir . DIRECTORY_SEPARATOR . $relative;
+    $realFile = realpath($fullPath);
+    if (!$realFile || !is_file($realFile)) continue;
+
+    $prefix = rtrim($baseDir, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+    if (strpos($realFile, $prefix) !== 0) continue;
+
+    return $realFile;
+  }
+
+  return null;
 }
 
 function sanitize_material_title(string $value, string $fallback = "Course PDF"): string {
@@ -133,9 +175,9 @@ function delete_course_material(PDO $pdo, int $materialId): bool {
   $stmt->execute([$materialId]);
   if ($stmt->rowCount() <= 0) return false;
 
-  $fullPath = course_materials_storage_dir() . DIRECTORY_SEPARATOR . (string)$material["file_path"];
-  if (is_file($fullPath)) {
-    @unlink($fullPath);
+  $realFile = resolve_course_material_path((string)$material["file_path"]);
+  if ($realFile !== null && is_file($realFile)) {
+    @unlink($realFile);
   }
 
   return true;

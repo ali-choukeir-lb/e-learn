@@ -18,7 +18,7 @@ include __DIR__ . "/includes/header.php";
           E-learn is built to help learners browse practical courses, track progress, and build real-world skills from anywhere.
         </p>
         <p>
-          We focus on clear course structure, simple enrollment flow, and reliable account management for students, instructors, and admins.
+          We focus on clear course structure, simple enrollment flow, and reliable account management for learners and admins.
         </p>
       </div>
 

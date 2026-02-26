@@ -56,7 +56,7 @@ include __DIR__ . "/includes/header.php";
     <?php if (!$cats): ?>
       <div class="card" style="margin-top:12px;">
         <h3 style="margin-top:0;">No categories yet</h3>
-        <p style="color:var(--muted);">Add courses from admin/instructor pages and categories will appear here.</p>
+        <p style="color:var(--muted);">Add courses from admin pages and categories will appear here.</p>
       </div>
     <?php else: ?>
       <?php if ($selectedCategory === "" && $slug !== ""): ?>

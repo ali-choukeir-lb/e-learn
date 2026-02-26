@@ -1,5 +1,5 @@
 <?php
-session_start();
+require __DIR__ . "/includes/security.php";
 require __DIR__ . "/includes/db.php";
 
 if (!empty($_SESSION["user"]) && ($_SESSION["user"]["role"] ?? "") === "admin") {

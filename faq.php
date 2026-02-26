@@ -25,8 +25,8 @@ include __DIR__ . "/includes/header.php";
         <p>Use the Progress page to update completion percentage and unlock certificates when reaching 100%.</p>
       </details>
       <details class="faq card">
-        <summary>How can an instructor manage courses?</summary>
-        <p>Instructor users can open the instructor panel, create courses, and review assigned-course analytics.</p>
+        <summary>How are courses managed?</summary>
+        <p>Admins can create, edit, and moderate courses from the admin panel.</p>
       </details>
     </div>
   </div>
