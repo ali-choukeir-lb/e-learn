@@ -1,8 +1,12 @@
 <?php
 require __DIR__ . "/includes/security.php";
 
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+header("Pragma: no-cache");
+header("Expires: 0");
+
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-  header("Location: /e-learn/");
+  header("Location: /e-learn/login.php");
   exit;
 }
 
@@ -14,5 +18,5 @@ if (ini_get("session.use_cookies")) {
   setcookie(session_name(), "", time() - 42000, $params["path"], $params["domain"], $params["secure"], $params["httponly"]);
 }
 session_destroy();
-header("Location: /e-learn/");
+header("Location: /e-learn/login.php");
 exit;

@@ -353,6 +353,40 @@ input[type="button"],
   box-shadow: 0 0 0 4px rgba(124,92,255,.12), 0 0 18px rgba(35,247,214,.12);
 }
 
+/* Keep browser autofill from forcing white input backgrounds. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+textarea:-webkit-autofill,
+select:-webkit-autofill{
+  -webkit-text-fill-color: var(--text) !important;
+  caret-color: var(--text);
+  -webkit-box-shadow: 0 0 0px 1000px rgba(16,22,38,.92) inset !important;
+  box-shadow: 0 0 0px 1000px rgba(16,22,38,.92) inset !important;
+  background-color: transparent !important;
+  border-color: rgba(255,255,255,.14) !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Chromium can apply this on credential pick. */
+input:-internal-autofill-selected{
+  -webkit-text-fill-color: var(--text) !important;
+  caret-color: var(--text) !important;
+  -webkit-box-shadow: 0 0 0px 1000px rgba(16,22,38,.92) inset !important;
+  box-shadow: 0 0 0px 1000px rgba(16,22,38,.92) inset !important;
+  background-color: transparent !important;
+}
+
+input:-moz-autofill,
+textarea:-moz-autofill,
+select:-moz-autofill{
+  box-shadow: 0 0 0px 1000px rgba(16,22,38,.92) inset !important;
+  -moz-text-fill-color: var(--text) !important;
+  color: var(--text) !important;
+  border-color: rgba(255,255,255,.14) !important;
+}
+
 textarea.input{ resize: vertical; }
 select.input{ appearance:auto; }
 

@@ -31,7 +31,7 @@ $isLogin      = (strpos($path, "/e-learn/login.php") === 0);
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title><?= htmlspecialchars($pageTitle) ?></title>
-  <link rel="stylesheet" href="/e-learn/assets/css/style.css?v=11">
+  <link rel="stylesheet" href="/e-learn/assets/css/style.css?v=12">
   <link rel="stylesheet" href="/e-learn/assets/css/home-bg.css?v=2">
 </head>
 <body>

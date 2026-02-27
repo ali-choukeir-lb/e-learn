@@ -2,8 +2,9 @@
 require __DIR__ . "/includes/security.php";
 require __DIR__ . "/includes/db.php";
 
-$pageTitle = "E-learn | Register";
-include __DIR__ . "/includes/header.php";
+header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
+header("Pragma: no-cache");
+header("Expires: 0");
 
 $errors = [];
 $success = "";
@@ -35,6 +36,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
   }
 }
+
+$pageTitle = "E-learn | Register";
+include __DIR__ . "/includes/header.php";
 ?>
 
 <section class="section">
@@ -55,38 +59,89 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         </div>
       <?php endif; ?>
 
-      <form method="post" style="margin-top:14px;">
-        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
-        <div style="display:grid; gap:10px;">
-          <label>
-            <span class="badge">Full name</span><br>
-            <input name="full_name" required
-              value="<?= htmlspecialchars($_POST["full_name"] ?? "") ?>"
-              style="width:100%; padding:12px; margin-top:6px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);">
-          </label>
+      <?php if (!$success): ?>
+        <form method="post" style="margin-top:14px;" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+          <div style="display:grid; gap:10px;">
+            <label>
+              <span class="badge">Full name</span><br>
+              <input id="register-full-name" name="full_name" required autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" readonly
+                placeholder="Enter your full name"
+                style="width:100%; padding:12px; margin-top:6px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);">
+            </label>
 
-          <label>
-            <span class="badge">Email</span><br>
-            <input type="email" name="email" required
-              value="<?= htmlspecialchars($_POST["email"] ?? "") ?>"
-              style="width:100%; padding:12px; margin-top:6px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);">
-          </label>
+            <label>
+              <span class="badge">Email</span><br>
+              <input id="register-email" type="email" name="email" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" readonly
+                placeholder="Enter your email"
+                style="width:100%; padding:12px; margin-top:6px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);">
+            </label>
 
-          <label>
-            <span class="badge">Password</span><br>
-            <input type="password" name="password" required
-              style="width:100%; padding:12px; margin-top:6px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);">
-          </label>
+            <label>
+              <span class="badge">Password</span><br>
+              <div style="position:relative; margin-top:6px;">
+                <input id="register-password" type="password" name="password" required autocomplete="new-password" readonly
+                  placeholder="Enter your password"
+                  style="width:100%; padding:12px 44px 12px 12px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);">
+                <button id="toggle-register-password-btn" type="button" aria-label="Show password" title="Show password"
+                  style="position:absolute; right:8px; top:50%; transform:translateY(-50%); width:30px; height:30px; border-radius:8px; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.08); color:var(--text); display:grid; place-items:center; cursor:pointer; padding:0;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                </button>
+              </div>
+            </label>
 
-          <button class="btn primary" type="submit" style="cursor:pointer;">Register</button>
-        </div>
-      </form>
+            <button class="btn primary" type="submit" style="cursor:pointer;">Register</button>
+          </div>
+        </form>
 
-      <p style="color:var(--muted); margin-bottom:0; margin-top:12px;">
-        Already have an account? <a class="btn" href="/e-learn/login.php">Login</a>
-      </p>
+        <p style="color:var(--muted); margin-bottom:0; margin-top:12px;">
+          Already have an account? <a class="btn" href="/e-learn/login.php">Login</a>
+        </p>
+      <?php endif; ?>
     </div>
   </div>
 </section>
+
+<script>
+  (function () {
+    var fullNameInput = document.getElementById("register-full-name");
+    var emailInput = document.getElementById("register-email");
+    var passwordInput = document.getElementById("register-password");
+    var toggleBtn = document.getElementById("toggle-register-password-btn");
+    if (!fullNameInput || !emailInput || !passwordInput || !toggleBtn) return;
+
+    function unlockInputs() {
+      fullNameInput.removeAttribute("readonly");
+      emailInput.removeAttribute("readonly");
+      passwordInput.removeAttribute("readonly");
+    }
+
+    function clearCredentials() {
+      fullNameInput.value = "";
+      emailInput.value = "";
+      passwordInput.value = "";
+    }
+
+    clearCredentials();
+    unlockInputs();
+    setTimeout(clearCredentials, 60);
+    setTimeout(clearCredentials, 220);
+    window.addEventListener("pageshow", clearCredentials);
+
+    fullNameInput.addEventListener("focus", unlockInputs);
+    emailInput.addEventListener("focus", unlockInputs);
+    passwordInput.addEventListener("focus", unlockInputs);
+
+    toggleBtn.addEventListener("click", function () {
+      var showing = passwordInput.type === "text";
+      passwordInput.type = showing ? "password" : "text";
+      toggleBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      toggleBtn.setAttribute("title", showing ? "Show password" : "Hide password");
+    });
+  })();
+</script>
 
 <?php include __DIR__ . "/includes/footer.php"; ?>
