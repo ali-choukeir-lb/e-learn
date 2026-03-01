@@ -118,7 +118,7 @@ include __DIR__ . "/includes/header.php";
 
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
               <a class="btn" href="<?= htmlspecialchars(elearn_course_href($course)) ?>">Go to course</a>
-              <a class="btn" href="/e-learn/progress.php">Update progress</a>
+              <a class="btn" href="/e-learn/progress.php">View progress</a>
               <form method="post" style="margin:0;">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
                 <input type="hidden" name="action" value="unenroll">

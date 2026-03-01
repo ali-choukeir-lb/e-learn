@@ -9,7 +9,7 @@ $isLoggedIn = !empty($_SESSION["user"]);
 $isAdmin = $isLoggedIn && (($_SESSION["user"]["role"] ?? "") === "admin");
 
 $coursesCount = (int)$pdo->query("SELECT COUNT(*) FROM courses")->fetchColumn();
-$usersCount   = (int)$pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
+$usersCount   = (int)$pdo->query("SELECT COUNT(*) FROM users WHERE role <> 'admin'")->fetchColumn();
 
 /* Top categories for landing page */
 $topCats = $pdo->query("

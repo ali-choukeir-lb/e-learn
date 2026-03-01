@@ -81,14 +81,6 @@ include __DIR__ . "/includes/header.php";
         <span class="badge">Dashboard</span>
         <h1 class="dash-title">Welcome back, <?= htmlspecialchars($_SESSION["user"]["full_name"]) ?></h1>
         <p class="dash-subtitle">Track your enrollments and keep exploring new courses.</p>
-
-        <div class="dash-actions">
-          <a class="btn primary" href="/e-learn/courses">Browse Courses</a>
-          <a class="btn" href="/e-learn/courses?mine=1">My Enrollments</a>
-          <a class="btn" href="/e-learn/my-courses.php">My Courses</a>
-          <a class="btn" href="/e-learn/progress.php">Progress</a>
-          <a class="btn" href="/e-learn/profile.php">My Profile</a>
-        </div>
       </div>
 
       <div class="dash-stats">

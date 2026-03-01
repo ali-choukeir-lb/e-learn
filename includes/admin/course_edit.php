@@ -3,6 +3,7 @@ require __DIR__ . "/../security.php";
 require_admin();
 require __DIR__ . "/../db.php";
 require __DIR__ . "/../course_materials.php";
+require __DIR__ . "/../progress.php";
 
 $id = (int)($_GET["id"] ?? 0);
 
@@ -47,6 +48,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       $pdf = $_FILES["course_pdf"] ?? [];
       $title = trim($_POST["pdf_title"] ?? "");
       upload_course_pdf($pdo, $id, $pdf, $title);
+      recalculate_progress_for_course_enrollments($pdo, $id);
       $success = "PDF uploaded successfully.";
     } catch (Throwable $e) {
       $errors[] = $e->getMessage();
@@ -60,6 +62,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } else {
       $deleted = delete_course_material($pdo, $materialId);
       if ($deleted) {
+        recalculate_progress_for_course_enrollments($pdo, $id);
         $success = "PDF removed.";
       } else {
         $errors[] = "PDF not found or could not be deleted.";

@@ -79,7 +79,7 @@ include __DIR__ . "/includes/header.php";
 
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
               <a class="btn" href="<?= htmlspecialchars(elearn_course_href($course)) ?>">Open course</a>
-              <a class="btn" href="/e-learn/progress.php">Update progress</a>
+              <a class="btn" href="/e-learn/progress.php">View progress</a>
             </div>
           </div>
         <?php endforeach; ?>

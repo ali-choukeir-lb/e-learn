@@ -24,28 +24,8 @@ $isAdmin = $isLoggedIn && (($_SESSION["user"]["role"] ?? "") === "admin");
 $isStudent = $isLoggedIn && !$isAdmin;
 $userId = $isStudent ? (int)$_SESSION["user"]["id"] : 0;
 
-$cat = substr(trim($_GET["cat"] ?? ""), 0, 80);
 $q = substr(trim($_GET["q"] ?? ""), 0, 120);
-$level = substr(trim($_GET["level"] ?? ""), 0, 80);
-$sort = trim($_GET["sort"] ?? "newest");
-$mine = $isStudent && (($_GET["mine"] ?? "") === "1");
 $status = trim($_GET["status"] ?? "");
-$enrollmentsReady = false;
-
-if ($isStudent) {
-  try {
-    ensure_enrollments_table($pdo);
-    $enrollmentsReady = true;
-  } catch (PDOException $e) {
-    error_log("Enrollments table unavailable: " . $e->getMessage());
-    $mine = false;
-  }
-}
-
-$allowedSorts = ["newest", "title_asc", "title_desc", "duration_asc", "duration_desc"];
-if (!in_array($sort, $allowedSorts, true)) {
-  $sort = "newest";
-}
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
   csrf_check();
@@ -60,11 +40,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   $courseId = (int)($_POST["course_id"] ?? 0);
 
   $returnFilters = [
-    "cat" => substr(trim($_POST["return_cat"] ?? ""), 0, 80),
     "q" => substr(trim($_POST["return_q"] ?? ""), 0, 120),
-    "level" => substr(trim($_POST["return_level"] ?? ""), 0, 80),
-    "sort" => trim($_POST["return_sort"] ?? "newest"),
-    "mine" => (($_POST["return_mine"] ?? "") === "1") ? "1" : "",
   ];
 
   $statusFlag = "action_failed";
@@ -92,51 +68,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
   exit;
 }
 
-/* Categories with counts */
-$cats = $pdo->query("
-  SELECT category, COUNT(*) AS cnt
-  FROM courses
-  GROUP BY category
-  ORDER BY cnt DESC, category ASC
-")->fetchAll(PDO::FETCH_ASSOC);
-
-/* Available levels */
-$levels = $pdo->query("
-  SELECT DISTINCT level
-  FROM courses
-  WHERE level IS NOT NULL AND level <> ''
-  ORDER BY level ASC
-")->fetchAll(PDO::FETCH_COLUMN);
-
 /* Build dynamic query */
 $params = [];
 $from = " FROM courses c ";
-if ($mine) {
-  $from .= " INNER JOIN enrollments e ON e.course_id = c.id AND e.user_id = ? ";
-  $params[] = $userId;
-}
 
 $where = [];
-if ($cat !== "") {
-  $where[] = "c.category = ?";
-  $params[] = $cat;
-}
 if ($q !== "") {
-  $where[] = "(c.title LIKE ? OR c.short_desc LIKE ? OR c.category LIKE ? OR c.level LIKE ?)";
+  $where[] = "c.title LIKE ?";
   $like = "%" . $q . "%";
-  array_push($params, $like, $like, $like, $like);
-}
-if ($level !== "") {
-  $where[] = "c.level = ?";
-  $params[] = $level;
+  $params[] = $like;
 }
 
 $orderBy = "c.id DESC";
-if ($sort === "title_asc") $orderBy = "c.title ASC";
-if ($sort === "title_desc") $orderBy = "c.title DESC";
-if ($sort === "duration_asc") $orderBy = "c.duration ASC";
-if ($sort === "duration_desc") $orderBy = "c.duration DESC";
-if ($sort === "newest" && $mine) $orderBy = "e.enrolled_at DESC, c.id DESC";
 
 $sql = "
   SELECT c.id, c.title, c.category, c.level, c.short_desc, c.duration
@@ -169,14 +112,7 @@ $statusMessages = [
   "action_failed" => "Could not update enrollment. Please try again.",
 ];
 
-$baseFilters = [
-  "q" => $q,
-  "level" => $level,
-  "sort" => $sort,
-  "mine" => $mine ? "1" : "",
-];
-
-$showClear = ($cat !== "" || $q !== "" || $level !== "" || $sort !== "newest" || $mine);
+$showClear = ($q !== "");
 
 include __DIR__ . "/includes/header.php";
 ?>
@@ -184,7 +120,7 @@ include __DIR__ . "/includes/header.php";
 <section class="section">
   <div class="container">
     <div class="section-head">
-      <h2><?= $mine ? "My Enrolled Courses" : "All Courses" ?></h2>
+      <h2>All Courses</h2>
       <?php if ($showClear): ?>
         <a class="btn" href="/e-learn/courses">Clear all filters</a>
       <?php endif; ?>
@@ -197,76 +133,24 @@ include __DIR__ . "/includes/header.php";
     <?php endif; ?>
 
     <div class="card" style="margin-top:12px;">
-      <form method="get" class="form-grid">
+      <form method="get" style="display:grid; gap:10px;">
         <label>
-          <span class="badge">Search</span>
-          <input class="input" name="q" value="<?= htmlspecialchars($q) ?>" placeholder="Find by title, level, category...">
+          <span class="badge">Search by course name</span>
+          <input class="input" name="q" value="<?= htmlspecialchars($q) ?>" placeholder="Type a course title...">
         </label>
-
-        <label>
-          <span class="badge">Level</span>
-          <select class="input" name="level">
-            <option value="">All levels</option>
-            <?php foreach ($levels as $lvl): ?>
-              <option value="<?= htmlspecialchars((string)$lvl) ?>" <?= ($level === (string)$lvl) ? "selected" : "" ?>>
-                <?= htmlspecialchars((string)$lvl) ?>
-              </option>
-            <?php endforeach; ?>
-          </select>
-        </label>
-
-        <label>
-          <span class="badge">Sort</span>
-          <select class="input" name="sort">
-            <option value="newest" <?= $sort === "newest" ? "selected" : "" ?>>Newest</option>
-            <option value="title_asc" <?= $sort === "title_asc" ? "selected" : "" ?>>Title A-Z</option>
-            <option value="title_desc" <?= $sort === "title_desc" ? "selected" : "" ?>>Title Z-A</option>
-            <option value="duration_asc" <?= $sort === "duration_asc" ? "selected" : "" ?>>Duration asc</option>
-            <option value="duration_desc" <?= $sort === "duration_desc" ? "selected" : "" ?>>Duration desc</option>
-          </select>
-        </label>
-
-        <label>
-          <span class="badge">Category</span>
-          <input class="input" name="cat" value="<?= htmlspecialchars($cat) ?>" placeholder="Optional category filter">
-        </label>
-
-        <?php if ($isStudent): ?>
-          <label style="display:flex; align-items:center; gap:8px;">
-            <input type="checkbox" name="mine" value="1" <?= $mine ? "checked" : "" ?>>
-            <span class="badge">Show only my enrollments</span>
-          </label>
-        <?php endif; ?>
-
-        <div style="grid-column:1/-1; display:flex; gap:10px; flex-wrap:wrap;">
-          <button class="btn primary" type="submit" style="cursor:pointer;">Apply filters</button>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button class="btn primary" type="submit" style="cursor:pointer;">Search</button>
           <a class="btn" href="/e-learn/courses">Reset</a>
+          <span class="badge"><?= count($courses) ?> result(s)</span>
         </div>
       </form>
     </div>
-
-    <?php if ($cats): ?>
-      <div class="cat-row">
-        <?php $allUrl = build_courses_url(array_merge($baseFilters, ["cat" => ""])); ?>
-        <a class="cat-chip <?= $cat === "" ? "active" : "" ?>" href="<?= htmlspecialchars($allUrl) ?>">All</a>
-
-        <?php foreach ($cats as $row): ?>
-          <?php $name = (string)$row["category"]; ?>
-          <?php $catUrl = build_courses_url(array_merge($baseFilters, ["cat" => $name])); ?>
-          <a class="cat-chip <?= ($cat === $name) ? "active" : "" ?>" href="<?= htmlspecialchars($catUrl) ?>">
-            <?= htmlspecialchars($name) ?> <span>(<?= (int)$row["cnt"] ?>)</span>
-          </a>
-        <?php endforeach; ?>
-
-        <a class="cat-chip" href="/e-learn/categories">Browse category pages</a>
-      </div>
-    <?php endif; ?>
 
     <div class="grid" style="margin-top:14px;">
       <?php if (!$courses): ?>
         <div class="card">
           <h3 style="margin-top:0;">No courses found</h3>
-          <p style="color:var(--muted);">Try broader filters, or switch off "my enrollments".</p>
+          <p style="color:var(--muted);">Try another course name.</p>
         </div>
       <?php else: ?>
         <?php foreach ($courses as $c): ?>
@@ -293,11 +177,7 @@ include __DIR__ . "/includes/header.php";
                   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
                   <input type="hidden" name="course_id" value="<?= $cid ?>">
                   <input type="hidden" name="action" value="<?= $isEnrolled ? "unenroll" : "enroll" ?>">
-                  <input type="hidden" name="return_cat" value="<?= htmlspecialchars($cat) ?>">
                   <input type="hidden" name="return_q" value="<?= htmlspecialchars($q) ?>">
-                  <input type="hidden" name="return_level" value="<?= htmlspecialchars($level) ?>">
-                  <input type="hidden" name="return_sort" value="<?= htmlspecialchars($sort) ?>">
-                  <input type="hidden" name="return_mine" value="<?= $mine ? "1" : "" ?>">
                   <button class="btn <?= $isEnrolled ? "" : "primary" ?>" type="submit" style="cursor:pointer;">
                     <?= $isEnrolled ? "Unenroll" : "Enroll" ?>
                   </button>

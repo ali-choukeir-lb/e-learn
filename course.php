@@ -3,6 +3,7 @@ require __DIR__ . "/includes/security.php";
 require __DIR__ . "/includes/db.php";
 require __DIR__ . "/includes/enrollments.php";
 require __DIR__ . "/includes/course_materials.php";
+require __DIR__ . "/includes/progress.php";
 require __DIR__ . "/includes/notifications.php";
 require __DIR__ . "/includes/routes.php";
 
@@ -31,8 +32,10 @@ $statusMessages = [
   "unenrolled" => "You have been unenrolled from this course.",
   "already_enrolled" => "You are already enrolled in this course.",
   "not_enrolled" => "You were not enrolled in this course.",
+  "material_completed" => "Material marked as completed.",
+  "material_uncompleted" => "Material marked as not completed.",
   "course_missing" => "Course not found.",
-  "action_failed" => "Could not update enrollment. Please try again.",
+  "action_failed" => "Could not update this action. Please try again.",
 ];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -83,6 +86,34 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       header("Location: /e-learn/course.php?id=" . $courseId . "&status=" . $flag);
       exit;
     }
+
+    if ($action === "toggle_material_completion") {
+      if (!is_user_enrolled($pdo, $userId, $courseId)) {
+        header("Location: /e-learn/course.php?id=" . $courseId . "&status=not_enrolled");
+        exit;
+      }
+
+      $materialId = (int)($_POST["material_id"] ?? 0);
+      $markCompleted = (int)($_POST["is_completed"] ?? 0) === 1;
+      $material = get_course_material($pdo, $materialId);
+
+      if (!$material || (int)$material["course_id"] !== $courseId) {
+        header("Location: /e-learn/course.php?id=" . $courseId . "&status=action_failed");
+        exit;
+      }
+
+      $previousProgress = get_course_progress_percent($pdo, $userId, $courseId);
+      set_material_completion($pdo, $userId, $courseId, $materialId, $markCompleted);
+      $updatedProgress = recalculate_course_progress($pdo, $userId, $courseId);
+
+      if ($previousProgress < 100 && $updatedProgress >= 100) {
+        add_notification($pdo, $userId, "Course completed", "You completed all PDFs in this course.");
+      }
+
+      $flag = $markCompleted ? "material_completed" : "material_uncompleted";
+      header("Location: /e-learn/course.php?id=" . $courseId . "&status=" . $flag);
+      exit;
+    }
   } catch (PDOException $e) {
     error_log("Course enrollment action failed: " . $e->getMessage());
     header("Location: /e-learn/course.php?id=" . $courseId . "&status=action_failed");
@@ -107,6 +138,9 @@ $isAdmin = $isLoggedIn && (($_SESSION["user"]["role"] ?? "") === "admin");
 $isStudent = $isLoggedIn && !$isAdmin;
 $enrolled = false;
 $materials = [];
+$materialCompletionMap = [];
+$courseProgress = 0;
+$completedMaterials = 0;
 
 if ($isStudent && $course) {
   try {
@@ -121,6 +155,23 @@ if ($course) {
     $materials = get_course_materials($pdo, (int)$course["id"]);
   } catch (Throwable $e) {
     error_log("Load course materials failed: " . $e->getMessage());
+  }
+}
+
+if ($isStudent && $course && $enrolled) {
+  try {
+    $userId = (int)$_SESSION["user"]["id"];
+    $courseId = (int)$course["id"];
+    $materialCompletionMap = get_course_material_completion_map($pdo, $userId, $courseId);
+    $courseProgress = recalculate_course_progress($pdo, $userId, $courseId);
+
+    foreach ($materials as $m) {
+      if (!empty($materialCompletionMap[(int)$m["id"]])) {
+        $completedMaterials++;
+      }
+    }
+  } catch (Throwable $e) {
+    error_log("Load material completion failed: " . $e->getMessage());
   }
 }
 
@@ -175,18 +226,46 @@ include __DIR__ . "/includes/header.php";
 
         <div class="card" style="margin-top:14px; background: rgba(255,255,255,.03);">
           <h3 style="margin-top:0;">Course PDFs</h3>
+          <?php if ($isStudent && $enrolled && $materials): ?>
+            <p style="color:var(--muted); margin-top:0;">
+              Completed <?= $completedMaterials ?> of <?= count($materials) ?> PDFs (<?= $courseProgress ?>%).
+            </p>
+            <div style="height:8px; border-radius:999px; background:rgba(255,255,255,.08); margin:10px 0 14px;">
+              <div style="height:100%; border-radius:999px; width:<?= $courseProgress ?>%; background:linear-gradient(90deg, rgba(124,92,255,.65), rgba(35,247,214,.7));"></div>
+            </div>
+          <?php endif; ?>
+
           <?php if (!$materials): ?>
             <p style="color:var(--muted); margin:0;">No PDF materials uploaded yet.</p>
           <?php else: ?>
             <div class="mini-list">
               <?php foreach ($materials as $m): ?>
+                <?php $materialId = (int)$m["id"]; ?>
+                <?php $isMaterialCompleted = !empty($materialCompletionMap[$materialId]); ?>
                 <div class="mini">
                   <div>
                     <b><?= htmlspecialchars((string)$m["title"]) ?></b><br>
                     <span style="color:var(--muted); font-size:13px;"><?= htmlspecialchars((string)$m["file_name"]) ?></span>
+                    <?php if ($isStudent && $enrolled && $isMaterialCompleted): ?>
+                      <br><span class="badge">Completed</span>
+                    <?php endif; ?>
                   </div>
                   <?php if ($isAdmin || $enrolled): ?>
-                    <a class="btn" href="/e-learn/course_material.php?id=<?= (int)$m["id"] ?>" target="_blank" rel="noopener">Open PDF</a>
+                    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                      <a class="btn" href="/e-learn/course_material.php?id=<?= $materialId ?>" target="_blank" rel="noopener">Open PDF</a>
+                      <?php if ($isStudent): ?>
+                        <form method="post" style="margin:0;">
+                          <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token()) ?>">
+                          <input type="hidden" name="action" value="toggle_material_completion">
+                          <input type="hidden" name="course_id" value="<?= (int)$course["id"] ?>">
+                          <input type="hidden" name="material_id" value="<?= $materialId ?>">
+                          <input type="hidden" name="is_completed" value="<?= $isMaterialCompleted ? 0 : 1 ?>">
+                          <button class="btn <?= $isMaterialCompleted ? "" : "primary" ?>" type="submit" style="cursor:pointer;">
+                            <?= $isMaterialCompleted ? "Completed" : "Mark completed" ?>
+                          </button>
+                        </form>
+                      <?php endif; ?>
+                    </div>
                   <?php elseif ($isLoggedIn): ?>
                     <span class="badge">Enroll to unlock</span>
                   <?php else: ?>

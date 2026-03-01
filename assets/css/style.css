@@ -348,6 +348,13 @@ input[type="button"],
   transition: box-shadow .15s ease, border-color .15s ease, background .15s ease;
 }
 
+input[type="checkbox"],
+input[type="radio"]{
+  width:auto;
+  margin-top:0;
+  padding:0;
+}
+
 .input:focus, input:focus, textarea:focus, select:focus{
   border-color: rgba(124,92,255,.55) !important;
   box-shadow: 0 0 0 4px rgba(124,92,255,.12), 0 0 18px rgba(35,247,214,.12);
@@ -388,7 +395,19 @@ select:-moz-autofill{
 }
 
 textarea.input{ resize: vertical; }
-select.input{ appearance:auto; }
+select.input{
+  appearance:auto;
+  background-color:#fff;
+  color:#111;
+  border-color: rgba(17,17,17,.25);
+}
+
+/* Keep dropdown menu items readable across browsers/OS themes. */
+select option,
+select optgroup{
+  color:#111 !important;
+  background:#fff !important;
+}
 
 /* Alerts */
 .alert{

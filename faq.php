@@ -21,8 +21,8 @@ include __DIR__ . "/includes/header.php";
         <p>From catalog or course details, click enroll. The course appears in My Courses immediately.</p>
       </details>
       <details class="faq card">
-        <summary>Where can I track progress and certificates?</summary>
-        <p>Use the Progress page to update completion percentage and unlock certificates when reaching 100%.</p>
+        <summary>Where can I track progress and completion?</summary>
+        <p>Mark course PDFs as completed from each course page, then use the Progress page to view automatic percentage updates.</p>
       </details>
       <details class="faq card">
         <summary>How are courses managed?</summary>
