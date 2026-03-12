@@ -24,7 +24,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $email = trim($_POST["email"] ?? "");
     $password = $_POST["password"] ?? "";
 
-    $stmt = $pdo->prepare("SELECT id, full_name, email, password_hash, role FROM users WHERE email = ?");
+    $stmt = $pdo->prepare("SELECT id, full_name, email, password_hash, role, email_verified FROM users WHERE email = ?");
     $stmt->execute([$email]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -32,6 +32,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
       login_rate_limit_record_failure($rateScope, 200);
       usleep(30000);
       $error = "Invalid email or password.";
+    }
+
+    if (!$error && !(bool)($user["email_verified"] ?? false)) {
+      $error = "unverified";
     }
 
     if (!$error) {
@@ -64,7 +68,12 @@ include __DIR__ . "/includes/header.php";
     <div class="card">
       <h2 style="margin-top:0;">Login</h2>
 
-      <?php if ($error): ?>
+      <?php if ($error === "unverified"): ?>
+        <div class="card" style="border-color:rgba(255,200,100,.3); margin-bottom:12px;">
+          <p style="margin:0 0 8px; color:var(--muted);">Please verify your email before logging in.</p>
+          <a class="btn" href="/e-learn/resend_verify.php">Resend verification email</a>
+        </div>
+      <?php elseif ($error): ?>
         <p class="badge" style="color:#ffd1d1; border-color:rgba(255,255,255,.18);">
           <?= htmlspecialchars($error) ?>
         </p>

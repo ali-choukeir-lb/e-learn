@@ -1,0 +1,7 @@
+vulnerabilities
+
+poisoning
+hijacking
+prompt leaking
+exposure
+jail breaking

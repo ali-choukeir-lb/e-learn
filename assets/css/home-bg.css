@@ -1,151 +1,140 @@
-/* home-bg.css */
+/* home-bg.css (FULL FILE) */
 
-/* Control knobs */
+/* default values (JS will update on scroll) */
 :root{
-  --home-bg-opacity: .70;  /* image strength (try .65 to .85) */
-  --home-bg-blur: 0px;     /* starts sharp */
-  --home-bg-sat: 1.25;     /* saturation */
-  --home-bg-contrast: 1.10;/* contrast */
-  --home-bg-dim: .85;      /* dark overlay strength (lower = brighter image) */
+  --home-bg-opacity: .88;
+  --home-bg-blur: 0px;
 }
 
-html.page-home{
-  background: #070a13; /* fallback */
-}
+/* Smooth scroll to anchors on home */
+html.page-home{ scroll-behavior: smooth; background:#070a13; }
 
-html.page-home body{
-  background: transparent !important;
-  min-height: 100vh;
-}
-
-/* Background layers */
-html.page-home body::before,
-html.page-home body::after{
+/* Put background layers on <html> (more reliable than body) */
+html.page-home::before,
+html.page-home::after{
   content:"";
   position: fixed;
   inset: 0;
   pointer-events: none;
 }
 
-/* IMAGE LAYER */
-html.page-home body::before{
+/* IMAGE layer */
+html.page-home::before{
   z-index: 0;
   background: url("/e-learn/assets/img/hero-bg.jpg") center/cover no-repeat;
-
-  /* Slight zoom makes it feel premium */
-  transform: scale(1.12);
-
+  transform: scale(1.10);
   opacity: var(--home-bg-opacity);
-
-  /* Make it more vivid + keep blur from JS */
-  filter:
-    blur(var(--home-bg-blur))
-    saturate(var(--home-bg-sat))
-    contrast(var(--home-bg-contrast));
+  filter: blur(var(--home-bg-blur));
+  will-change: transform, filter, opacity;
+  animation: bgMove 14s ease-in-out infinite alternate;
 }
 
-/* OVERLAY (controls readability) */
-html.page-home body::after{
+/* COLOR overlay (keeps text readable but lets image show) */
+html.page-home::after{
   z-index: 1;
-
-  /* Reduce darkness so the picture shows more */
   background:
-    radial-gradient(900px 520px at 12% 10%, rgba(124,92,255,.35), transparent 60%),
-    radial-gradient(950px 520px at 88% 12%, rgba(35,247,214,.28), transparent 60%),
-    radial-gradient(1200px 720px at 50% 95%, rgba(110,168,254,.18), transparent 65%),
-    linear-gradient(180deg,
-      rgba(7,10,19,.10) 0%,
-      rgba(7,10,19,var(--home-bg-dim)) 55%,
-      rgba(7,10,19,.92) 100%
-    );
+    radial-gradient(900px 500px at 12% 10%, rgba(124,92,255,.22), transparent 60%),
+    radial-gradient(900px 500px at 88% 12%, rgba(35,247,214,.16), transparent 55%),
+    linear-gradient(180deg, rgba(7,10,19,.10) 0%, rgba(7,10,19,.62) 55%, rgba(7,10,19,.88) 100%);
 }
 
-/* Keep content above layers */
-html.page-home body > *{
+/* Ensure page content is always above background layers */
+html.page-home body{
   position: relative;
   z-index: 2;
+  background: transparent !important;
 }
 
-/* Add subtle animated glow behind the hero section */
-html.page-home .hero-plus{
-  position: relative;
-}
+/* -------------------------
+   SPLASH INTRO (first screen)
+   ------------------------- */
 
-html.page-home .hero-plus::before{
-  content:"";
-  position:absolute;
-  inset:-60px -20px auto -20px;
-  height: 320px;
-  z-index:-1;
-  pointer-events:none;
-  background:
-    radial-gradient(closest-side, rgba(124,92,255,.22), transparent 70%),
-    radial-gradient(closest-side, rgba(35,247,214,.16), transparent 72%);
-  filter: blur(12px);
-  opacity: .9;
-}
+#homeContent{ scroll-margin-top: 92px; } /* fixed navbar offset */
 
-/* Make hero card slightly more transparent so the image shows through */
-html.page-home .hero-card{
-  background: rgba(255,255,255,.045) !important;
-  backdrop-filter: blur(10px);
-}
-/* =========================
-   SPLASH INTRO (HOME)
-   ========================= */
-html.page-home{
-  scroll-behavior: smooth; /* smooth anchor scroll */
-}
-
-/* Full first screen */
-.splash{
-  min-height: calc(100vh - 78px); /* navbar height */
+html.page-home .splash{
+  min-height: calc(100vh - 78px);
   display: grid;
   place-items: center;
-  padding: 88px 0 24px;
+  padding: 92px 0 24px;
 }
 
-/* Make the image more visible behind the splash */
-.splash-inner{
+html.page-home .splash-inner{
   text-align: center;
-  width: min(820px, 92%);
-  background: rgba(0,0,0,.12);
-  border: 1px solid rgba(255,255,255,.10);
-  border-radius: 22px;
-  padding: 26px 18px;
-  box-shadow: 0 18px 50px rgba(0,0,0,.35);
+  width: min(860px, 92%);
+  padding: 30px 20px;
+  border-radius: 24px;
+  border: 1px solid rgba(255,255,255,.12);
+  background: rgba(0,0,0,.14);
+  box-shadow: 0 20px 60px rgba(0,0,0,.45);
   backdrop-filter: blur(6px);
 }
 
-.splash-brand{
+/* text styles */
+html.page-home .splash-brand{
   font-weight: 900;
-  letter-spacing: .28em;
-  opacity: .92;
-  font-size: clamp(18px, 2vw, 22px);
+  letter-spacing: .30em;
   text-transform: uppercase;
+  opacity: .95;
+  font-size: clamp(16px, 2vw, 22px);
 }
 
-.splash-title{
+html.page-home .splash-title{
   margin: 14px 0 10px;
-  font-size: clamp(34px, 5.2vw, 64px);
+  font-size: clamp(36px, 5.4vw, 66px);
   line-height: 1.05;
+  text-shadow: 0 12px 30px rgba(0,0,0,.35);
 }
 
-.splash-sub{
+html.page-home .splash-sub{
   margin: 0 auto 18px;
-  color: var(--muted);
-  line-height: 1.7;
-  font-size: 16px;
   max-width: 62ch;
+  line-height: 1.75;
+  font-size: 16px;
+  color: rgba(238,243,255,.78);
 }
 
-.splash-btn{
-  margin-top: 6px;
+/* load animations controlled by .home-ready */
+html.page-home:not(.home-ready) .splash-brand,
+html.page-home:not(.home-ready) .splash-title,
+html.page-home:not(.home-ready) .splash-sub,
+html.page-home:not(.home-ready) .splash-btn{
+  opacity: 0;
+  transform: translateY(18px);
+  filter: blur(8px);
+}
+
+html.page-home.home-ready .splash-brand{ animation: fadeUp .65s ease .05s both; }
+html.page-home.home-ready .splash-title{ animation: fadeUp .75s ease .12s both; }
+html.page-home.home-ready .splash-sub{   animation: fadeUp .75s ease .20s both; }
+html.page-home.home-ready .splash-btn{
+  animation: fadeUp .75s ease .28s both, btnPulse 2.2s ease-in-out 1.1s infinite;
+}
+
+html.page-home .splash-btn{
   padding: 14px 18px;
   border-radius: 14px;
 }
 
-/* Reduce hero padding because splash already uses space */
-html.page-home .hero-plus{
-  padding-top: 26px !important;
+/* Make your existing hero section not too tall since splash takes the screen */
+html.page-home .hero-plus{ padding-top: 26px !important; }
+
+/* animations */
+@keyframes fadeUp{
+  from{ opacity:0; transform: translateY(18px); filter: blur(8px); }
+  to  { opacity:1; transform: translateY(0);  filter: blur(0); }
+}
+
+@keyframes btnPulse{
+  0%,100%{ transform: translateY(0); }
+  50%{ transform: translateY(-3px); }
+}
+
+@keyframes bgMove{
+  0%  { background-position: 50% 50%; transform: scale(1.10); }
+  100%{ background-position: 54% 46%; transform: scale(1.14); }
+}
+
+/* responsive */
+@media (max-width: 860px){
+  html.page-home .splash-inner{ padding: 26px 16px; }
 }

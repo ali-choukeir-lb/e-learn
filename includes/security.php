@@ -1,25 +1,5 @@
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-  $isHttps = (
-    (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off") ||
-    (($_SERVER["SERVER_PORT"] ?? "") === "443")
-  );
-
-  ini_set("session.use_strict_mode", "1");
-  ini_set("session.use_only_cookies", "1");
-  ini_set("session.cookie_httponly", "1");
-  ini_set("session.cookie_secure", $isHttps ? "1" : "0");
-
-  session_set_cookie_params([
-    "lifetime" => 0,
-    "path" => "/",
-    "secure" => $isHttps,
-    "httponly" => true,
-    "samesite" => "Lax",
-  ]);
-
-  session_start();
-}
+if (session_status() === PHP_SESSION_NONE) session_start();
 
 function require_login(): void {
   if (empty($_SESSION["user"])) {
@@ -29,7 +9,10 @@ function require_login(): void {
 }
 
 function require_admin(): void {
-  require_login();
+  if (empty($_SESSION["user"])) {
+    header("Location: /e-learn/admin/login.php");
+    exit;
+  }
   if (($_SESSION["user"]["role"] ?? "student") !== "admin") {
     header("Location: /e-learn/dashboard.php");
     exit;
@@ -51,92 +34,37 @@ function csrf_check(): void {
   }
 }
 
-function client_ip(): string {
-  $remoteAddr = trim((string)($_SERVER["REMOTE_ADDR"] ?? ""));
-  if ($remoteAddr === "") {
-    return "unknown";
-  }
+/* ── Session-based login rate limiting ─────────────────────────────────── */
 
-  $trustedProxiesRaw = (string)(getenv("TRUSTED_PROXY_IPS") ?: "");
-  $trustedProxies = array_filter(array_map("trim", explode(",", $trustedProxiesRaw)), fn(string $v): bool => $v !== "");
-  $isTrustedProxy = in_array($remoteAddr, $trustedProxies, true);
-
-  // Only trust X-Forwarded-For when the immediate peer is an explicitly trusted proxy.
-  if (!$isTrustedProxy) {
-    return $remoteAddr;
-  }
-
-  $forwarded = $_SERVER["HTTP_X_FORWARDED_FOR"] ?? "";
-  if ($forwarded !== "") {
-    $parts = explode(",", $forwarded);
-    $candidate = trim($parts[0]);
-    if ($candidate !== "") {
-      return $candidate;
-    }
-  }
-
-  return $remoteAddr;
-}
-
-function login_rate_limit_file(string $scope): string {
-  $key = hash("sha256", $scope . "|" . client_ip());
-  return rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . "elearn_login_" . $key . ".json";
-}
-
-function login_rate_limit_load(string $scope): array {
-  $file = login_rate_limit_file($scope);
-  if (!is_file($file)) return [];
-
-  $raw = @file_get_contents($file);
-  if ($raw === false || $raw === "") return [];
-
-  $data = json_decode($raw, true);
-  return is_array($data) ? $data : [];
-}
-
-function login_rate_limit_save(string $scope, array $data): void {
-  $file = login_rate_limit_file($scope);
-  @file_put_contents($file, json_encode($data, JSON_UNESCAPED_SLASHES), LOCK_EX);
-}
-
-function login_rate_limit_check(string $scope, int $maxAttempts = 5, int $windowSeconds = 900): ?int {
-  $state = login_rate_limit_load($scope);
+function login_rate_limit_check(string $scope, int $maxAttempts, int $windowSeconds): ?int {
+  $key = "_rl_{$scope}";
+  $entry = $_SESSION[$key] ?? null;
   $now = time();
-  $windowStart = (int)($state["window_start"] ?? 0);
-  $attempts = (int)($state["attempts"] ?? 0);
 
-  if ($windowStart <= 0 || ($windowStart + $windowSeconds) <= $now) {
-    login_rate_limit_clear($scope);
-    return null;
+  if (!$entry || ($now - ($entry["since"] ?? 0)) >= $windowSeconds) {
+    return null; // window expired or no record — allow
   }
 
-  if ($attempts >= $maxAttempts) {
-    return ($windowStart + $windowSeconds) - $now;
+  if (($entry["count"] ?? 0) >= $maxAttempts) {
+    $wait = $windowSeconds - ($now - $entry["since"]);
+    return $wait > 0 ? $wait : null;
   }
 
   return null;
 }
 
-function login_rate_limit_record_failure(string $scope, int $windowSeconds = 900): void {
-  $state = login_rate_limit_load($scope);
+function login_rate_limit_record_failure(string $scope, int $windowSeconds): void {
+  $key = "_rl_{$scope}";
   $now = time();
-  $windowStart = (int)($state["window_start"] ?? 0);
+  $entry = $_SESSION[$key] ?? null;
 
-  if ($windowStart <= 0 || ($windowStart + $windowSeconds) <= $now) {
-    $state = [
-      "window_start" => $now,
-      "attempts" => 1,
-    ];
+  if (!$entry || ($now - ($entry["since"] ?? 0)) >= $windowSeconds) {
+    $_SESSION[$key] = ["count" => 1, "since" => $now];
   } else {
-    $state["attempts"] = ((int)($state["attempts"] ?? 0)) + 1;
+    $_SESSION[$key]["count"] = ($entry["count"] ?? 0) + 1;
   }
-
-  login_rate_limit_save($scope, $state);
 }
 
 function login_rate_limit_clear(string $scope): void {
-  $file = login_rate_limit_file($scope);
-  if (is_file($file)) {
-    @unlink($file);
-  }
+  unset($_SESSION["_rl_{$scope}"]);
 }
