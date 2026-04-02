@@ -867,6 +867,86 @@ html.page-home body{
   .card, .hero-card, .stats, .stat-card{ padding:14px; }
   .btn{ padding:10px 12px; }
 }
+/* =========================
+   LOGOUT MODAL
+   ========================= */
+.logout-modal-overlay{
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(7,10,19,.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: modal-fade-in .18s ease;
+}
+
+@keyframes modal-fade-in{
+  from{ opacity:0; }
+  to{ opacity:1; }
+}
+
+.logout-modal-box{
+  background: linear-gradient(145deg, rgba(255,255,255,.09), rgba(255,255,255,.04));
+  border: 1px solid rgba(255,255,255,.13);
+  border-radius: 20px;
+  padding: 36px 32px 28px;
+  max-width: 380px;
+  width: 100%;
+  text-align: center;
+  box-shadow: 0 24px 64px rgba(0,0,0,.55), 0 0 0 1px rgba(124,92,255,.12);
+  animation: modal-slide-up .2s ease;
+}
+
+@keyframes modal-slide-up{
+  from{ transform: translateY(16px); opacity:0; }
+  to{ transform: translateY(0); opacity:1; }
+}
+
+.logout-modal-icon{
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(124,92,255,.14);
+  border: 1px solid rgba(124,92,255,.28);
+  color: var(--neon);
+  margin-bottom: 18px;
+}
+
+.logout-modal-box h2{
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.logout-modal-box p{
+  margin: 0 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.logout-modal-actions{
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.logout-modal-actions .btn{
+  flex: 1;
+  text-align: center;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+}
+
 /* Give hero more vertical space so the background is visible */
 html.page-home .hero-plus{
   padding: 92px 0 40px !important;
