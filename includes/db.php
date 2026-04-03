@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/bootstrap.php';
+
 $host = getenv("DB_HOST") ?: "127.0.0.1";
 $dbname = getenv("DB_NAME") ?: "elearn";
 $appEnv = strtolower(trim((string)(getenv("APP_ENV") ?: "local")));

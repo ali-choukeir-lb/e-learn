@@ -87,7 +87,7 @@ include __DIR__ . "/includes/header.php";
         <div style="display:grid; gap:10px; margin-top:14px;">
           <label>
             <span class="badge">Email</span><br>
-            <input id="login-email" type="email" name="email" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" readonly
+            <input id="login-email" type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" readonly
               placeholder="Enter your email"
               style="width:100%; padding:12px; margin-top:6px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);">
           </label>
@@ -95,7 +95,7 @@ include __DIR__ . "/includes/header.php";
           <label>
             <span class="badge">Password</span><br>
             <div style="position:relative; margin-top:6px;">
-              <input id="login-password" type="password" name="password" required autocomplete="new-password" readonly
+              <input id="login-password" type="password" name="password" required autocomplete="current-password" readonly
                 placeholder="Enter your password"
                 style="width:100%; padding:12px 44px 12px 12px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);">
               <button id="toggle-password-btn" type="button" aria-label="Show password" title="Show password"
@@ -114,6 +114,9 @@ include __DIR__ . "/includes/header.php";
 
       <p style="color:var(--muted); margin-bottom:0; margin-top:12px;">
         No account? <a class="btn" href="/e-learn/register.php">Register</a>
+      </p>
+      <p style="color:var(--muted); margin-bottom:0; margin-top:6px;">
+        Forgot your password? <a class="btn" href="/e-learn/forgot_password.php">Reset it</a>
       </p>
     </div>
   </div>
@@ -152,6 +155,14 @@ include __DIR__ . "/includes/header.php";
       toggleBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
       toggleBtn.setAttribute("title", showing ? "Show password" : "Hide password");
     });
+
+    var form = document.querySelector("form[method='post']");
+    if (form) {
+      form.addEventListener("submit", function () {
+        var btn = form.querySelector("button[type='submit']");
+        if (btn) { btn.disabled = true; btn.textContent = "Signing in\u2026"; }
+      });
+    }
   })();
 </script>
 

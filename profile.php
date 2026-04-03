@@ -171,12 +171,12 @@ $initials = strtoupper(mb_substr($user["full_name"], 0, 1));
 
             <label>
               <span class="badge">Full name</span>
-              <input class="input" name="full_name" value="<?= htmlspecialchars($user["full_name"]) ?>" required>
+              <input class="input" name="full_name" value="<?= htmlspecialchars($user["full_name"]) ?>" autocomplete="name" required>
             </label>
 
             <label>
               <span class="badge">Email</span>
-              <input class="input" type="email" name="email" value="<?= htmlspecialchars($user["email"]) ?>" required>
+              <input class="input" type="email" name="email" value="<?= htmlspecialchars($user["email"]) ?>" autocomplete="email" required>
             </label>
 
             <label style="grid-column: 1 / -1;">
@@ -202,17 +202,17 @@ $initials = strtoupper(mb_substr($user["full_name"], 0, 1));
 
             <label>
               <span class="badge">Current password</span>
-              <input class="input" type="password" name="current_password" required>
+              <input class="input" type="password" name="current_password" autocomplete="current-password" required>
             </label>
 
             <label>
               <span class="badge">New password</span>
-              <input class="input" type="password" name="new_password" required>
+              <input class="input" type="password" name="new_password" autocomplete="new-password" required>
             </label>
 
             <label>
               <span class="badge">Confirm new password</span>
-              <input class="input" type="password" name="confirm_password" required>
+              <input class="input" type="password" name="confirm_password" autocomplete="new-password" required>
             </label>
 
             <div style="grid-column: 1 / -1;">

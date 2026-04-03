@@ -9,10 +9,9 @@ $success = "";
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
   csrf_check();
 
-  // Simple rate-limit: one resend per 60 seconds per session
-  $lastResend = $_SESSION["_resend_verify_at"] ?? 0;
-  if (time() - $lastResend < 60) {
-    $errors[] = "Please wait " . (60 - (time() - $lastResend)) . " seconds before requesting another email.";
+  $rateWait = login_rate_limit_check("resend_verify", 3, 300);
+  if ($rateWait !== null) {
+    $errors[] = "Too many requests. Please wait " . $rateWait . " seconds before trying again.";
   }
 
   if (!$errors) {
@@ -37,7 +36,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
       try {
         send_verification_email($email, $user["full_name"], $token);
-        $_SESSION["_resend_verify_at"] = time();
+        login_rate_limit_record_failure("resend_verify", 300);
         $success = "Verification email sent! Check your inbox.";
       } catch (RuntimeException $e) {
         $errors[] = "Could not send email. Please try again later.";

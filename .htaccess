@@ -1,11 +1,3 @@
-# ── Mailtrap SMTP config ──
-SetEnv MAIL_HOST sandbox.smtp.mailtrap.io
-SetEnv MAIL_PORT 2525
-SetEnv MAIL_USER 8fb79b27ccc55e
-SetEnv MAIL_PASS 96af2df115e310
-SetEnv MAIL_FROM noreply@e-learn.local
-SetEnv MAIL_FROM_NAME E-learn
-
 RewriteEngine On
 RewriteBase /e-learn/
 

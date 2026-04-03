@@ -1,0 +1,12 @@
+# Secrets
+.env
+
+# Dependencies
+/vendor/
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store

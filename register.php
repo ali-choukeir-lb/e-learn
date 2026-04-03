@@ -18,7 +18,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
   if ($full_name === "") $errors[] = "Full name is required.";
   if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = "Valid email is required.";
-  if (strlen($password) < 6) $errors[] = "Password must be at least 6 characters.";
+  if (strlen($password) < 8) $errors[] = "Password must be at least 8 characters.";
 
   if (!$errors) {
     $hash  = password_hash($password, PASSWORD_DEFAULT);
@@ -77,14 +77,14 @@ include __DIR__ . "/includes/header.php";
           <div style="display:grid; gap:10px;">
             <label>
               <span class="badge">Full name</span><br>
-              <input id="register-full-name" name="full_name" required autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" readonly
+              <input id="register-full-name" name="full_name" required autocomplete="name" autocapitalize="words" autocorrect="off" spellcheck="false" readonly
                 placeholder="Enter your full name"
                 style="width:100%; padding:12px; margin-top:6px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);">
             </label>
 
             <label>
               <span class="badge">Email</span><br>
-              <input id="register-email" type="email" name="email" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" readonly
+              <input id="register-email" type="email" name="email" required autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" readonly
                 placeholder="Enter your email"
                 style="width:100%; padding:12px; margin-top:6px; border-radius:12px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--text);">
             </label>
@@ -153,6 +153,14 @@ include __DIR__ . "/includes/header.php";
       toggleBtn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
       toggleBtn.setAttribute("title", showing ? "Show password" : "Hide password");
     });
+
+    var form = document.querySelector("form[method='post']");
+    if (form) {
+      form.addEventListener("submit", function () {
+        var btn = form.querySelector("button[type='submit']");
+        if (btn) { btn.disabled = true; btn.textContent = "Creating account\u2026"; }
+      });
+    }
   })();
 </script>
 
